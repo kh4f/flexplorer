@@ -205,7 +205,7 @@ export class DndEngine {
 
 		this.resolveDropSibling(isDraggedPinned)
 		if (this.dropSibling) this.dropFolder = this.dropSibling.parentElement!.closest<HTMLElement>(
-			'[data-type="file-explorer"] > .nav-files-container > div, .nav-folder')!
+			'[data-type="file-explorer"] .nav-files-container > div, .nav-folder')!
 
 		this.resolveHoveredFolder(isDraggedPinned)
 

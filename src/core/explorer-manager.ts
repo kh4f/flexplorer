@@ -2,7 +2,7 @@ import { mountIndicator } from '@/ui/indicator'
 import { initLog } from '@/utils'
 import type Flexplorer from '@/plugin'
 
-const EXPLORER_SELECTOR = '[data-type="file-explorer"] > .nav-files-container'
+const EXPLORER_SELECTOR = '[data-type="file-explorer"] .nav-files-container'
 
 export class ExplorerManager {
 	private readonly log = initLog('EXPLORER MANAGER', '#FF3B55')
