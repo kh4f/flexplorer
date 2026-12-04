@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.1
+
+### 🩹 Fixes
+- **Obsidian 1.16 compatibility**: adapted the file explorer selectors to the new DOM, where the explorer content now renders inside `.view-content` — this restores the custom order and drag-and-drop. [🡥](https://github.com/kh4f/flexplorer/commit/14e533b0de2c9eded2e5c6c429845a2861100c62) [#200](https://github.com/kh4f/flexplorer/issues/200)
+
+**<sub>2026-12-04&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.0...5.1.1)</sub>**
+
 ## &ensp; ` 🏷️ 5.1.0  `
 
 ### &emsp; ✨ Features
