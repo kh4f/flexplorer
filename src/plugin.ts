@@ -43,22 +43,17 @@ export default class Flexplorer extends Plugin {
 		this.patcher.patchVaultCopy()
 		this.patcher.patchExplorerSortMenu()
 
-		this.explorerManager.observeExplorerMount(el => {
-			this.log('Explorer mounted:', el)
-			// must run on explorer mount: `getSortedFolderItems()` doesn't exist until then
-			// must run before patching: `sync()` needs the original `getSortedFolderItems()`
-			this.orderManager.syncItems()
-			this.patcher.patchExplorerSorting()
-			this.sortExplorer()
+		this.explorerManager.observeViewMount((_view, el, first) => {
+			if (first) {
+				// must run on explorer mount: `getSortedFolderItems()` doesn't exist until then
+				// must run before patching: `sync()` needs the original `getSortedFolderItems()`
+				this.orderManager.syncItems()
+				this.patcher.patchExplorerSorting()
+				this.sortExplorer()
+			}
 			this.dndEngine.attach(el)
 			this.explorerManager.syncIndicators()
-
-			this.explorerManager.observeExplorerMount(el => {
-				this.log('Explorer remounted:', el)
-				this.dndEngine.attach(el)
-				this.explorerManager.syncIndicators()
-			}, { watch: true })
-		}, { checkExisting: true })
+		})
 
 		this.log('Initialized')
 	}

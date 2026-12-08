@@ -204,8 +204,11 @@ export class DndEngine {
 		const isDraggedPinned = this.plugin.settings.items[this.draggedItem!.path].isPinned
 
 		this.resolveDropSibling(isDraggedPinned)
-		if (this.dropSibling) this.dropFolder = this.dropSibling.parentElement!.closest<HTMLElement>(
-			'[data-type="file-explorer"] .nav-files-container > div, .nav-folder')!
+		if (this.dropSibling) {
+			// the nearest `.nav-folder` owns the drop target; the root wrapper is the fallback for root-level items
+			this.dropFolder = this.dropSibling.parentElement!.closest<HTMLElement>('.nav-folder')
+				?? this.explorerEl!.firstElementChild as HTMLElement
+		}
 
 		this.resolveHoveredFolder(isDraggedPinned)
 
