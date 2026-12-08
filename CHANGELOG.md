@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.2
+
+### 🩹 Fixes
+- **Mobile compatibility**: the explorer is now detected through its view instead of DOM watching, which should restore the plugin's functionality on iOS with Obsidian 1.16. [🡥](https://github.com/kh4f/flexplorer/commit/3744b0390a4d17c784fee9d7aa01c055ba7af036) [#201](https://github.com/kh4f/flexplorer/issues/201)
+
+**<sub>2026-12-08&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.1...5.1.2)</sub>**
+
 ## 5.1.1
 
 ### 🩹 Fixes
