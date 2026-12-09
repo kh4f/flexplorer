@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.1.3
+
+### 🩹 Fixes
+- **Obsidian 1.16 mobile compatibility**:
+  - **Root sort menu patching**: the File Explorer's root sort menu is identified by its parent view and sort option, so Flexplorer can patch it when Native Interface is enabled. [🡥](https://github.com/kh4f/flexplorer/commit/35f8285bd155199cef78b4eebeadc35786f50f0f) [#201](https://github.com/kh4f/flexplorer/issues/201)
+  - **File Explorer document resolution**: drag-and-drop handlers resolve the owning document from the File Explorer element instead of assuming the global document, keeping listeners and indicators in the correct context. [🡥](https://github.com/kh4f/flexplorer/commit/affa372570b39bf93810c1f602a8e637f78c2060) [#201](https://github.com/kh4f/flexplorer/issues/201)
+
+**<sub>2026-12-10&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.2...5.1.3)</sub>**
+
 ## 5.1.2
 
 ### 🩹 Fixes
