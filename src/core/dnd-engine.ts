@@ -27,10 +27,19 @@ export class DndEngine {
 	private expandTarget: HTMLElement | null = null
 	private expandTimeout = 0
 
+	private get doc(): Document {
+		return this.explorerEl?.ownerDocument ?? document
+	}
+
+	private get win(): Window {
+		return this.doc.defaultView ?? window
+	}
+
 	constructor(private readonly plugin: Flexplorer) {}
 
 	attach(explorerEl: HTMLElement): void {
 		if (explorerEl === this.explorerEl) return this.log('Already attached to', explorerEl)
+		if (this.explorerEl) this.detach()
 		this.explorerEl = explorerEl
 
 		explorerEl.addEventListener('dragstart', this.onDragStart)
@@ -38,7 +47,7 @@ export class DndEngine {
 		// scrolled out of view by Chromium autoscroll;
 		// listen on the document so it keeps firing out of the explorer, keeping `lastPointerY` updated for autoscroll
 		// acceleration and letting `onDragOver` detect whether the cursor is still inside the explorer
-		document.addEventListener('dragover', this.onDragOver)
+		this.doc.addEventListener('dragover', this.onDragOver)
 		// Chromium suppresses drag events (including `dragover`) during its autoscroll, so recompute the drop target
 		// from the last known pointer position on the `scroll` event
 		explorerEl.addEventListener('scroll', this.onScroll)
@@ -46,7 +55,7 @@ export class DndEngine {
 		// `preventDefault()`;
 		// listen on the document to detect drops outside the explorer and manually call `onDragEnd()` because `dragend`
 		// doesn't fire when the drag source is scrolled out of view by Chromium autoscroll (same behavior as `drag`)
-		document.addEventListener('drop', this.onDrop, { capture: true })
+		this.doc.addEventListener('drop', this.onDrop, { capture: true })
 		// `dragend` fires even when the `drop` is canceled (except for the case above)
 		explorerEl.addEventListener('dragend', this.onDragEnd)
 
@@ -54,16 +63,19 @@ export class DndEngine {
 	}
 
 	detach(): void {
-		document.removeEventListener('dragover', this.onDragOver)
-		document.removeEventListener('drop', this.onDrop, { capture: true })
+		const explorerEl = this.explorerEl
+		this.doc.removeEventListener('dragover', this.onDragOver)
+		this.doc.removeEventListener('drop', this.onDrop, { capture: true })
 
-		if (this.explorerEl) {
-			this.explorerEl.removeEventListener('dragstart', this.onDragStart)
-			this.explorerEl.removeEventListener('scroll', this.onScroll)
-			this.explorerEl.removeEventListener('dragend', this.onDragEnd)
+		if (explorerEl) {
+			explorerEl.removeEventListener('dragstart', this.onDragStart)
+			explorerEl.removeEventListener('scroll', this.onScroll)
+			explorerEl.removeEventListener('dragend', this.onDragEnd)
 		}
 
-		this.log('Detached from', this.explorerEl)
+		this.onDragEnd()
+		this.explorerEl = null
+		this.log('Detached from', explorerEl)
 	}
 
 	private readonly onDragStart = (event: DragEvent): void => {
@@ -74,7 +86,7 @@ export class DndEngine {
 		if (!this.draggedItem) return this.log('Drag started on an unknown tree item, ignoring')
 
 		this.explorerRect = this.explorerEl!.getBoundingClientRect()
-		document.body.classList.add('fp-dragging')
+		this.doc.body.classList.add('fp-dragging')
 
 		this.log(`Started dragging '${this.draggedItem.path}'`)
 	}
@@ -180,7 +192,7 @@ export class DndEngine {
 		this.dropSibling = null
 		this.dropFolder = null
 		this.explorerRect = null
-		document.body.classList.remove('fp-dragging')
+		this.doc.body.classList.remove('fp-dragging')
 	}
 
 	private readonly updateDragState: (() => void) & { cancel: () => void } = this.rafThrottle((): void => {
@@ -273,7 +285,7 @@ export class DndEngine {
 	}
 
 	private resolveHoveredFolder(isDraggedPinned: boolean): void {
-		const hoveredEl = activeDocument.elementFromPoint(this.pointer.x, this.pointer.y) as HTMLElement
+		const hoveredEl = this.doc.elementFromPoint(this.pointer.x, this.pointer.y) as HTMLElement
 		const closestFolderTitle = hoveredEl.closest('.nav-folder-title')
 		let shouldClearExpand = true
 
@@ -314,7 +326,7 @@ export class DndEngine {
 		this.clearPendingExpand()
 
 		this.expandTarget = folderEl
-		this.expandTimeout = window.setTimeout(() => {
+		this.expandTimeout = this.win.setTimeout(() => {
 			const folderPath = this.resolveItemPath(folderEl)!
 			const folderItem = this.plugin.getExplorerView().fileItems[folderPath] as FolderTreeItem
 			void folderItem.setCollapsed(false, true)
@@ -323,7 +335,7 @@ export class DndEngine {
 	}
 
 	private clearPendingExpand(): void {
-		window.clearTimeout(this.expandTimeout)
+		this.win.clearTimeout(this.expandTimeout)
 		this.expandTarget = null
 	}
 
@@ -386,11 +398,11 @@ export class DndEngine {
 	}
 
 	private startAutoscroll(): void {
-		if (!this.autoscrollRaf) this.autoscrollRaf = window.requestAnimationFrame(this.handleAutoscroll)
+		if (!this.autoscrollRaf) this.autoscrollRaf = this.win.requestAnimationFrame(this.handleAutoscroll)
 	}
 
 	private stopAutoscroll(): void {
-		window.cancelAnimationFrame(this.autoscrollRaf)
+		this.win.cancelAnimationFrame(this.autoscrollRaf)
 		this.autoscrollRaf = 0
 	}
 
@@ -414,7 +426,7 @@ export class DndEngine {
 		}
 
 		this.explorerEl.scrollTop += speed
-		this.autoscrollRaf = window.requestAnimationFrame(this.handleAutoscroll)
+		this.autoscrollRaf = this.win.requestAnimationFrame(this.handleAutoscroll)
 	}
 
 	private resolveScrollSpeed(distToEdge: number): number {
@@ -433,14 +445,14 @@ export class DndEngine {
 
 			if (raf) return
 
-			raf = window.requestAnimationFrame(() => {
+			raf = this.win.requestAnimationFrame(() => {
 				raf = 0
 				fn(...latestArgs)
 			})
 		}
 
 		throttled.cancel = () => {
-			window.cancelAnimationFrame(raf)
+			this.win.cancelAnimationFrame(raf)
 			raf = 0
 		}
 
