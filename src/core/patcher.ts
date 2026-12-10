@@ -1,4 +1,4 @@
-import { Menu, MenuItem, Vault } from 'obsidian'
+import { Menu, Vault } from 'obsidian'
 import type { FileExplorerView } from 'obsidian-typings'
 
 import { populateSortMenu } from '@/ui/menu'
@@ -56,31 +56,19 @@ export class Patcher {
 		const plugin = this.plugin
 		const log = this.log
 
-		const sortOptionTitle = i18next.t('plugins.file-explorer.label-sort-a-to-z')
 		// eslint-disable-next-line @typescript-eslint/unbound-method -- intentional prototype patching
-		const origShowAtPosition = Menu.prototype.showAtPosition
-		Menu.prototype.showAtPosition = function (position, doc) {
-			if (!isRootSortMenu(this)) return origShowAtPosition.call(this, position, doc)
+		const origShowAtMouseEvent = Menu.prototype.showAtMouseEvent
 
-			log('Root sort menu intercepted')
-			return origShowAtPosition.call(createCustomSortMenu(), position, doc)
-		}
+		Menu.prototype.showAtMouseEvent = function (evt) {
+			const button = evt.target as HTMLElement
+			const changeSortAriaLabel = i18next.t('plugins.file-explorer.action-change-sort')
+			const isChangeSortButton = button.getAttribute('aria-label') === changeSortAriaLabel
+			const isFileExplorerActionButton = button.classList.contains('nav-action-button')
+			if (!isChangeSortButton || !isFileExplorerActionButton)
+				return origShowAtMouseEvent.call(this, evt)
 
-		this.unpatchExplorerSortMenu = () => Menu.prototype.showAtPosition = origShowAtPosition
-		this.log('Explorer sort menu patched')
-
-		function isRootSortMenu(menu: Menu): boolean {
-			const parentEl = (menu as Menu & { parentEl?: HTMLElement }).parentEl
-			const isFileExplorerMenu = parentEl?.closest('[data-type="file-explorer"]')
-			const hasSortOption = menu.items.some(item =>
-				item instanceof MenuItem && item.titleEl.textContent === sortOptionTitle,
-			)
-			return !!isFileExplorerMenu && hasSortOption
-		}
-
-		function createCustomSortMenu(): Menu {
 			const folderSettings = plugin.settings.items['/'] as FolderSettings
-			return populateSortMenu(new Menu(), folderSettings.sortOrder, plugin, '/', folderSettings)
+			const customMenu = populateSortMenu(new Menu(), folderSettings.sortOrder, plugin, '/', folderSettings)
 				.addItem(item => item.setTitle('Show hidden')
 					.setChecked(plugin.settings.showHidden)
 					.onClick(() => {
@@ -89,7 +77,13 @@ export class Patcher {
 						document.body.toggleClass('fp-show-hidden', plugin.settings.showHidden)
 					}),
 				)
+
+			log(`Custom sort menu opened`)
+			return origShowAtMouseEvent.call(customMenu, evt)
 		}
+
+		this.unpatchExplorerSortMenu = () => Menu.prototype.showAtMouseEvent = origShowAtMouseEvent
+		this.log('Explorer sort menu patched')
 	}
 
 	unpatch(): void {
