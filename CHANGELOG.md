@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### 🩹 Fixes
+- **Aligned pin indicators on Canvas and Bases**: pinned Canvas and Bases items now keep their pin indicators aligned with their type badges. [#199](https://github.com/kh4f/flexplorer/issues/199)
+
+**<sub>YYYY-MM-DD&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.3...)</sub>**
+
 ## 5.1.3
 
 ### 🩹 Fixes

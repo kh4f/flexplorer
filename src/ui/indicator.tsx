@@ -54,7 +54,8 @@ void `css
 		align-items: center;
 
 		.fp-indicator {
-			margin-left: auto;
+			margin-left: 4px;
+			order: 1;
 
 			.pin-indicator {
 				height: var(--icon-s);
@@ -68,6 +69,13 @@ void `css
 					--icon-size: 14px;
 					--icon-stroke: var(--icon-s-stroke-width);
 				}
+			}
+		}
+
+		&:has(.pin-indicator) {
+			.tree-item-inner {
+				flex-grow: 1;
+				min-width: 0;
 			}
 		}
 	}
