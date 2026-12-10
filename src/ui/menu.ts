@@ -5,13 +5,13 @@ import type Flexplorer from '@/plugin'
 import type { FolderSettings, SortOrder } from '@/types'
 
 const SORT_OPTIONS: [string, SortOrder][] = [
-	['Custom order', 'custom'],
-	['File name (A → Z)', 'byNameAsc'],
-	['File name (Z → A)', 'byNameDesc'],
-	['Created time (new → old)', 'byCreatedTimeDesc'],
-	['Created time (old → new)', 'byCreatedTimeAsc'],
-	['Modified time (new → old)', 'byModifiedTimeDesc'],
-	['Modified time (old → new)', 'byModifiedTimeAsc'],
+	['Custom', 'custom'],
+	['Name: A ↘ Z', 'byNameAsc'],
+	['Name: Z ↘ A', 'byNameDesc'],
+	['Created: new ↘ old', 'byCreatedTimeDesc'],
+	['Created: old ↘ new', 'byCreatedTimeAsc'],
+	['Modified: new ↘ old', 'byModifiedTimeDesc'],
+	['Modified: old ↘ new', 'byModifiedTimeAsc'],
 ]
 
 export function populateFileMenu(menu: Menu, file: TAbstractFile, plugin: Flexplorer): void {
