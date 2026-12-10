@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 5.1.4
 
 ### 🩹 Fixes
-- **Aligned pin indicators on Canvas and Bases**: pinned Canvas and Bases items now keep their pin indicators aligned with their type badges. [#199](https://github.com/kh4f/flexplorer/issues/199)
+- **Reverted Obsidian 1.16.1 menu and drag handling changes**: backs out the changes associated with missing File Explorer menus and broken drag and drop. [🡥](https://github.com/kh4f/flexplorer/commit/6223de8) [🡥](https://github.com/kh4f/flexplorer/commit/d4d2672) [#201](https://github.com/kh4f/flexplorer/issues/201)
+- **Aligned pin indicators on Canvas and Bases**: pinned Canvas and Bases items now keep their pin indicators aligned with their type badges. [🡥](https://github.com/kh4f/flexplorer/commit/6ad73b136c9df3786619d4f0bca4d35b96e92850) [#199](https://github.com/kh4f/flexplorer/issues/199)
 
-**<sub>YYYY-MM-DD&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.3...)</sub>**
+**<sub>2026-12-10&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.3...5.1.4)</sub>**
 
 ## 5.1.3
 
