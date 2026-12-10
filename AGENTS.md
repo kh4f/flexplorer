@@ -20,7 +20,3 @@
 - `bun dev` — development build in watch mode
 - `bun run build` — production build
 - `bun lint` — linting
-
-## Guidelines
-
-- Run linting and build after making changes
