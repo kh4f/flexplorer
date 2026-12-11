@@ -1,7 +1,7 @@
 import { Menu, Vault } from 'obsidian'
 import type { FileExplorerView } from 'obsidian-typings'
 
-import { populateSortMenu } from '@/ui/menu'
+import { populateDefaultSortMenu, populateSortMenu } from '@/ui/menu'
 import { initLog } from '@/utils'
 import type Flexplorer from '@/plugin'
 import type { FolderSettings } from '@/types'
@@ -69,6 +69,12 @@ export class Patcher {
 
 			const folderSettings = plugin.settings.items['/'] as FolderSettings
 			const customMenu = populateSortMenu(new Menu(), folderSettings.sortOrder, plugin, '/', folderSettings)
+				.addSeparator()
+				.addItem(item => {
+					item.setTitle('Set default order')
+					const submenu = item.setSubmenu().setNoIcon()
+					populateDefaultSortMenu(submenu, plugin)
+				})
 				.addItem(item => item.setTitle('Show hidden')
 					.setChecked(plugin.settings.showHidden)
 					.onClick(() => {

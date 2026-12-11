@@ -2,7 +2,7 @@ import { Menu, TAbstractFile, TFolder } from 'obsidian'
 
 import { ConfirmModal } from '@/ui/modal'
 import type Flexplorer from '@/plugin'
-import type { FolderSettings, SortOrder } from '@/types'
+import type { FolderSettings, FolderSortOrder, SortOrder } from '@/types'
 
 const SORT_OPTIONS: [string, SortOrder][] = [
 	['Custom', 'custom'],
@@ -51,12 +51,18 @@ export function populateFileMenu(menu: Menu, file: TAbstractFile, plugin: Flexpl
 
 export function populateSortMenu(
 	menu: Menu,
-	currentSortOrder: SortOrder,
+	currentSortOrder: FolderSortOrder,
 	plugin: Flexplorer,
 	folderPath: string,
 	folderSettings: FolderSettings,
 ): Menu {
-	SORT_OPTIONS.forEach(([title, sortOrder]) => {
+	const defaultSortTitle = SORT_OPTIONS.find(([, sortOrder]) =>
+		sortOrder === plugin.settings.defaultSortOrder)?.[0] ?? 'Custom'
+	const options: [string, FolderSortOrder][] = [
+		[`Default (${defaultSortTitle})`, 'default'],
+		...SORT_OPTIONS,
+	]
+	options.forEach(([title, sortOrder]) => {
 		menu.addItem(item => item
 			.setTitle(title)
 			.setChecked(currentSortOrder === sortOrder)
@@ -74,7 +80,8 @@ export function populateSortMenu(
 		.addItem(item => item.setTitle('Save as custom order')
 			.onClick(() => {
 				new ConfirmModal(plugin.app, isConfirmed => {
-					if (folderSettings.sortOrder === 'custom' || !isConfirmed) return
+					if (plugin.orderManager.resolveSortOrder(folderSettings) === 'custom' || !isConfirmed)
+						return
 
 					const folder = plugin.app.vault.getFolderByPath(folderPath)!
 					const items = plugin.getExplorerView().getSortedFolderItems(folder)
@@ -87,4 +94,20 @@ export function populateSortMenu(
 				}).open()
 			}),
 		)
+}
+
+export function populateDefaultSortMenu(menu: Menu, plugin: Flexplorer): Menu {
+	SORT_OPTIONS.forEach(([title, sortOrder]) => {
+		menu.addItem(item => item
+			.setTitle(title)
+			.setChecked(plugin.settings.defaultSortOrder === sortOrder)
+			.onClick(() => {
+				plugin.settings.defaultSortOrder = sortOrder
+				void plugin.saveSettings()
+				plugin.sortExplorer()
+			}),
+		)
+	})
+
+	return menu.setNoIcon()
 }

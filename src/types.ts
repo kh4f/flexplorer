@@ -6,6 +6,7 @@ export interface Settings {
 	copyPlacement: 'above' | 'below'
 	persistOrderOnCreateDelete: boolean
 	debugMode: boolean
+	defaultSortOrder: SortOrder
 }
 
 export type ItemSettings = BaseItemSettings | FolderSettings
@@ -18,8 +19,10 @@ export interface BaseItemSettings {
 }
 export interface FolderSettings extends BaseItemSettings {
 	customOrder: string[]
-	sortOrder: SortOrder
+	sortOrder: FolderSortOrder
 }
+
+export type FolderSortOrder = SortOrder | 'default'
 
 export type SortOrder =
 	| 'custom'

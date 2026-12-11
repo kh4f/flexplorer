@@ -214,7 +214,8 @@ export class DndEngine {
 
 		const dropFolderPath = this.resolveItemPath(this.dropFolder)!
 		const dropFolderSettings = this.plugin.settings.items[dropFolderPath] as FolderSettings
-		if (dropFolderSettings.sortOrder !== 'custom') this.dropSibling = null
+		if (this.plugin.orderManager.resolveSortOrder(dropFolderSettings) !== 'custom')
+			this.dropSibling = null
 	}
 
 	private resolveDropSibling(isDraggedPinned: boolean): void {
@@ -377,7 +378,8 @@ export class DndEngine {
 		insertSide: typeof this.insertSide,
 	): void {
 		const folderSettings = this.plugin.settings.items[folderPath] as FolderSettings
-		if (draggedItem.path === newPath && folderSettings.sortOrder !== 'custom')
+		if (draggedItem.path === newPath
+			&& this.plugin.orderManager.resolveSortOrder(folderSettings) !== 'custom')
 			return this.log(`Item '${draggedItem.path}' is already in the drop folder ` +
 				`and folder's sort order is not 'custom', skipping the move`)
 

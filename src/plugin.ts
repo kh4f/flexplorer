@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS: Settings = {
 	copyPlacement: 'above',
 	persistOrderOnCreateDelete: true,
 	debugMode: !!process.env.DEV,
+	defaultSortOrder: 'custom',
 }
 
 export default class Flexplorer extends Plugin {
@@ -88,7 +89,7 @@ export default class Flexplorer extends Plugin {
 
 			const parentPath = item.parent!.path
 			const folderSettings = this.settings.items[parentPath] as FolderSettings
-			if (folderSettings.sortOrder.startsWith('byModifiedTime')) {
+			if (this.orderManager.resolveSortOrder(folderSettings).startsWith('byModifiedTime')) {
 				this.log(`File modified in '${item.path}' with modified-time-based sorting, ` +
 					`sorting the explorer`)
 				this.sortExplorer()

@@ -3,7 +3,7 @@ import type { FileTreeItem, FolderTreeItem } from 'obsidian-typings'
 
 import { initLog } from '@/utils'
 import type Flexplorer from '@/plugin'
-import type { BaseItemSettings, FolderSettings, ItemSettings } from '@/types'
+import type { BaseItemSettings, FolderSettings, ItemSettings, SortOrder } from '@/types'
 
 const DEFAULT_ITEM_SETTINGS: BaseItemSettings = { isPinned: false, isHidden: false }
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
@@ -37,7 +37,7 @@ export class OrderManager {
 
 		this.plugin.settings.items[folderPath] = {
 			...DEFAULT_ITEM_SETTINGS,
-			sortOrder: 'custom',
+			sortOrder: 'default',
 			...oldSettings,
 			customOrder: mergedChildren,
 		}
@@ -87,7 +87,7 @@ export class OrderManager {
 		} else {
 			items[item.path] = {
 				...DEFAULT_ITEM_SETTINGS,
-				...(isFolder ? { customOrder: [], sortOrder: 'custom' } : {}),
+				...(isFolder ? { customOrder: [], sortOrder: 'default' } : {}),
 				ctime: Date.now(),
 				mtime: Date.now(),
 			}
@@ -220,19 +220,20 @@ export class OrderManager {
 		folderSettings: FolderSettings,
 		items: (FileTreeItem | FolderTreeItem)[],
 	): (FileTreeItem | FolderTreeItem)[] {
+		const sortOrder = this.resolveSortOrder(folderSettings)
 		return items.slice().sort((aItem, bItem) => {
 			const [a, b] = [aItem.file, bItem.file]
 			const isAPinned = this.plugin.settings.items[a.path].isPinned
 			const isBPinned = this.plugin.settings.items[b.path].isPinned
 			if (isAPinned !== isBPinned) return isAPinned ? -1 : 1
 
-			if (folderSettings.sortOrder !== 'custom') {
+			if (sortOrder !== 'custom') {
 				const isAFolder = a instanceof TFolder
 				const isBFolder = b instanceof TFolder
 				if (isAFolder !== isBFolder) return isAFolder ? -1 : 1
 			}
 
-			switch (folderSettings.sortOrder) {
+			switch (sortOrder) {
 				case 'custom': {
 					const aIndex = folderSettings.customOrder.indexOf(a.name)
 					const bIndex = folderSettings.customOrder.indexOf(b.name)
@@ -248,6 +249,12 @@ export class OrderManager {
 				default: return this.compareByName(a, b)
 			}
 		})
+	}
+
+	resolveSortOrder(folderSettings: FolderSettings): SortOrder {
+		return folderSettings.sortOrder === 'default'
+			? this.plugin.settings.defaultSortOrder
+			: folderSettings.sortOrder
 	}
 
 	private compareByName(a: TAbstractFile, b: TAbstractFile): number {
