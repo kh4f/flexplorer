@@ -69,7 +69,6 @@ export class Patcher {
 
 			const folderSettings = plugin.settings.items['/'] as FolderSettings
 			const customMenu = populateSortMenu(new Menu(), folderSettings.sortOrder, plugin, '/', folderSettings)
-				.addSeparator()
 				.addItem(item => {
 					item.setTitle('Set default order')
 					const submenu = item.setSubmenu().setNoIcon()

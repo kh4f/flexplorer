@@ -56,8 +56,7 @@ export function populateSortMenu(
 	folderPath: string,
 	folderSettings: FolderSettings,
 ): Menu {
-	const defaultSortTitle = SORT_OPTIONS.find(([, sortOrder]) =>
-		sortOrder === plugin.settings.defaultSortOrder)?.[0] ?? 'Custom'
+	const defaultSortTitle = getSortOrderTitle(plugin.settings.defaultSortOrder)
 	const options: [string, FolderSortOrder][] = [
 		[`Default (${defaultSortTitle})`, 'default'],
 		...SORT_OPTIONS,
@@ -74,7 +73,7 @@ export function populateSortMenu(
 		)
 	})
 
-	return menu
+	const populatedMenu = menu
 		.setNoIcon()
 		.addSeparator()
 		.addItem(item => item.setTitle('Save as custom order')
@@ -91,9 +90,37 @@ export function populateSortMenu(
 					folderSettings.sortOrder = 'custom'
 					void plugin.saveSettings()
 					plugin.sortExplorer()
-				}).open()
+				}, 'Save the current sort order as custom?').open()
 			}),
 		)
+
+	if (folderPath === '/') {
+		populatedMenu.addSeparator().addItem(item => item
+			.setTitle('Apply to all folders')
+			.onClick(() => {
+				const sortOrder = folderSettings.sortOrder
+				const sortOrderTitle = sortOrder === 'default'
+					? `Default (${getSortOrderTitle(plugin.settings.defaultSortOrder)})`
+					: getSortOrderTitle(sortOrder)
+				new ConfirmModal(
+					plugin.app,
+					isConfirmed => {
+						if (!isConfirmed) return
+
+						for (const itemSettings of Object.values(plugin.settings.items)) {
+							if ('sortOrder' in itemSettings) itemSettings.sortOrder = sortOrder
+						}
+
+						void plugin.saveSettings()
+						plugin.sortExplorer()
+					},
+					`Set the sort order of all folders to "${sortOrderTitle}"?`,
+				).open()
+			}),
+		)
+	}
+
+	return populatedMenu
 }
 
 export function populateDefaultSortMenu(menu: Menu, plugin: Flexplorer): Menu {
@@ -110,4 +137,8 @@ export function populateDefaultSortMenu(menu: Menu, plugin: Flexplorer): Menu {
 	})
 
 	return menu.setNoIcon()
+}
+
+function getSortOrderTitle(sortOrder: SortOrder): string {
+	return SORT_OPTIONS.find(([, option]) => option === sortOrder)?.[0] ?? 'Custom'
 }

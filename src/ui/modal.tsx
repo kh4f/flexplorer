@@ -1,11 +1,15 @@
 import { App, Modal, Setting } from 'obsidian'
 
 export class ConfirmModal extends Modal {
-	constructor(app: App, private readonly onSubmit: (isConfirmed: boolean) => void) {
+	constructor(
+		app: App,
+		private readonly onSubmit: (isConfirmed: boolean) => void,
+		message: string,
+	) {
 		super(app)
 
 		this.setTitle('Flexplorer')
-		this.setContent('Save the current sort order as custom?')
+		this.setContent(message)
 
 		new Setting(this.contentEl)
 			.addButton(btn => btn
