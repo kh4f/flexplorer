@@ -227,7 +227,7 @@ export class OrderManager {
 			const isBPinned = this.plugin.settings.items[b.path].isPinned
 			if (isAPinned !== isBPinned) return isAPinned ? -1 : 1
 
-			if (sortOrder !== 'custom') {
+			if (sortOrder !== 'custom' && folderSettings.foldersFirst !== false) {
 				const isAFolder = a instanceof TFolder
 				const isBFolder = b instanceof TFolder
 				if (isAFolder !== isBFolder) return isAFolder ? -1 : 1

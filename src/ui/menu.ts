@@ -93,28 +93,47 @@ export function populateSortMenu(
 				}, 'Save the current sort order as custom?').open()
 			}),
 		)
+		.addItem(item => item
+			.setTitle('Folders first')
+			.setChecked(folderSettings.foldersFirst !== false)
+			.setDisabled(plugin.orderManager.resolveSortOrder(folderSettings) === 'custom')
+			.onClick(() => {
+				folderSettings.foldersFirst = folderSettings.foldersFirst === false
+				void plugin.saveSettings()
+				plugin.sortExplorer()
+			}),
+		)
 
 	if (folderPath === '/') {
 		populatedMenu.addSeparator().addItem(item => item
 			.setTitle('Apply to all folders')
 			.onClick(() => {
 				const sortOrder = folderSettings.sortOrder
+				const foldersFirst = folderSettings.foldersFirst !== false
 				const sortOrderTitle = sortOrder === 'default'
 					? `Default (${getSortOrderTitle(plugin.settings.defaultSortOrder)})`
 					: getSortOrderTitle(sortOrder)
 				new ConfirmModal(
 					plugin.app,
-					isConfirmed => {
-						if (!isConfirmed) return
+					(isConfirmed, [applySortOrder, applyFoldersFirst]) => {
+						if (!isConfirmed || (!applySortOrder && !applyFoldersFirst)) return
 
 						for (const itemSettings of Object.values(plugin.settings.items)) {
-							if ('sortOrder' in itemSettings) itemSettings.sortOrder = sortOrder
+							if ('sortOrder' in itemSettings) {
+								if (applySortOrder) itemSettings.sortOrder = sortOrder
+								if (applyFoldersFirst)
+									itemSettings.foldersFirst = foldersFirst
+							}
 						}
 
 						void plugin.saveSettings()
 						plugin.sortExplorer()
 					},
-					`Set the sort order of all folders to "${sortOrderTitle}"?`,
+					'Select which settings to apply to all folders:',
+					[
+						{ label: `Sort order: ${sortOrderTitle}`, defaultChecked: true },
+						{ label: `Folders first: ${foldersFirst ? 'On' : 'Off'}` },
+					],
 				).open()
 			}),
 		)

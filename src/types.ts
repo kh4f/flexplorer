@@ -20,6 +20,7 @@ export interface BaseItemSettings {
 export interface FolderSettings extends BaseItemSettings {
 	customOrder: string[]
 	sortOrder: FolderSortOrder
+	foldersFirst?: boolean
 }
 
 export type FolderSortOrder = SortOrder | 'default'
