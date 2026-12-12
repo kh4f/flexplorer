@@ -82,7 +82,8 @@ export function populateSortMenu(
 	const populatedMenu = menu
 		.setNoIcon()
 		.addSeparator()
-		.addItem(item => item.setTitle('Save as custom order')
+		.addItem(item => item.setTitle('Save as custom')
+			.setDisabled(plugin.orderManager.resolveSortOrder(folderSettings) === 'custom')
 			.onClick(() => {
 				new ConfirmModal(plugin.app, isConfirmed => {
 					if (plugin.orderManager.resolveSortOrder(folderSettings) === 'custom' || !isConfirmed)
