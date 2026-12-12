@@ -78,47 +78,56 @@ export class SettingsTab extends PluginSettingTab {
 				}),
 			},
 			{
-				name: 'Persist order on create/delete',
-				desc: createFragment(frag => {
-					frag.append('Save the custom order to data.json immediately after files are created or deleted. ' +
-						'Disable this if you sync your vault in real time ' +
-						'(e.g. via Obsidian Sync, Google Drive, or iCloud) ' +
-						'while Obsidian is running on multiple devices. ' +
-						'Changes will then be saved later, after a drag-and-drop operation or an Obsidian restart.')
-					frag.createEl('br')
-					frag.createEl('a', {
-						text: '(Issue #120)',
-						href: 'https://github.com/kh4f/flexplorer/issues/120#issuecomment-3782479650',
-					})
-				}),
-				control: { type: 'toggle', key: 'persistOrderOnCreateDelete' },
-			},
-			{
-				name: 'Track file timestamps',
-				desc: 'Store creation and modification timestamps in plugin settings for consistent ' +
-					'date-based sorting across devices. When disabled, use Obsidian\'s file timestamps, ' +
-					'which usually differ across devices.',
-				render: setting => void setting.addToggle(toggle => toggle
-					.setValue(this.plugin.settings.trackFileTimestamps)
-					.onChange(enabled => {
-						this.plugin.orderManager.setTrackFileTimestamps(enabled)
-						void this.plugin.saveSettings()
-						this.plugin.sortExplorer()
-					}),
-				),
-			},
-			{
-				name: 'Debug mode',
-				desc: 'Show debug logs in the DevTools console',
-				// `render` instead of `control`: this toggle has a side effect (logger level)
-				render: setting => void setting.addToggle(toggle => toggle
-					.setValue(this.plugin.settings.debugMode)
-					.onChange(enableDebugMode => {
-						this.plugin.settings.debugMode = enableDebugMode
-						logger.level = enableDebugMode ? 'debug' : 'silent'
-						void this.plugin.saveSettings()
-					}),
-				),
+				type: 'group',
+				heading: 'Advanced',
+				items: [
+					{
+						name: 'Persist order on create/delete',
+						desc: createFragment(frag => {
+							frag.append('Save the custom order to data.json immediately after files are ' +
+								'created or deleted. ' +
+								'Disable this if you sync your vault in real time ' +
+								'(e.g. via Obsidian Sync, Google Drive, or iCloud) ' +
+								'while Obsidian is running on multiple devices. ' +
+								'Changes will then be saved later, after a drag-and-drop operation ' +
+								'or an Obsidian restart.')
+							frag.createEl('br')
+							frag.createEl('a', {
+								text: '(Issue #120)',
+								href: 'https://github.com/kh4f/flexplorer/issues/120#issuecomment-3782479650',
+							})
+						}),
+						control: { type: 'toggle', key: 'persistOrderOnCreateDelete' },
+					},
+					{
+						name: 'Track file timestamps',
+						desc: 'Store creation and modification timestamps in plugin settings for ' +
+							'consistent ' +
+							'date-based sorting across devices. When disabled, use Obsidian\'s file timestamps, ' +
+							'which usually differ across devices.',
+						render: setting => void setting.addToggle(toggle => toggle
+							.setValue(this.plugin.settings.trackFileTimestamps)
+							.onChange(enabled => {
+								this.plugin.orderManager.setTrackFileTimestamps(enabled)
+								void this.plugin.saveSettings()
+								this.plugin.sortExplorer()
+							}),
+						),
+					},
+					{
+						name: 'Debug mode',
+						desc: 'Show debug logs in the DevTools console',
+						// `render` instead of `control`: this toggle has a side effect (logger level)
+						render: setting => void setting.addToggle(toggle => toggle
+							.setValue(this.plugin.settings.debugMode)
+							.onChange(enableDebugMode => {
+								this.plugin.settings.debugMode = enableDebugMode
+								logger.level = enableDebugMode ? 'debug' : 'silent'
+								void this.plugin.saveSettings()
+							}),
+						),
+					},
+				],
 			},
 		]
 	}
