@@ -105,38 +105,45 @@ export function populateSortMenu(
 		)
 
 	if (folderPath === '/') {
-		populatedMenu.addSeparator().addItem(item => item
-			.setTitle('Apply to all folders')
-			.onClick(() => {
-				const sortOrder = folderSettings.sortOrder
-				const foldersFirst = folderSettings.foldersFirst !== false
-				const sortOrderTitle = sortOrder === 'default'
-					? `Default (${getSortOrderTitle(plugin.settings.defaultSortOrder)})`
-					: getSortOrderTitle(sortOrder)
-				new ConfirmModal(
-					plugin.app,
-					(isConfirmed, [applySortOrder, applyFoldersFirst]) => {
-						if (!isConfirmed || (!applySortOrder && !applyFoldersFirst)) return
+		populatedMenu
+			.addSeparator()
+			.addItem(item => {
+				item.setTitle('Set default order')
+				const submenu = item.setSubmenu().setNoIcon()
+				populateDefaultSortMenu(submenu, plugin)
+			})
+			.addItem(item => item
+				.setTitle('Apply to all folders')
+				.onClick(() => {
+					const sortOrder = folderSettings.sortOrder
+					const foldersFirst = folderSettings.foldersFirst !== false
+					const sortOrderTitle = sortOrder === 'default'
+						? `Default (${getSortOrderTitle(plugin.settings.defaultSortOrder)})`
+						: getSortOrderTitle(sortOrder)
+					new ConfirmModal(
+						plugin.app,
+						(isConfirmed, [applySortOrder, applyFoldersFirst]) => {
+							if (!isConfirmed || (!applySortOrder && !applyFoldersFirst)) return
 
-						for (const itemSettings of Object.values(plugin.settings.items)) {
-							if ('sortOrder' in itemSettings) {
-								if (applySortOrder) itemSettings.sortOrder = sortOrder
-								if (applyFoldersFirst)
-									itemSettings.foldersFirst = foldersFirst
+							for (const itemSettings of Object.values(plugin.settings.items)) {
+								if ('sortOrder' in itemSettings) {
+									if (applySortOrder) itemSettings.sortOrder = sortOrder
+									if (applyFoldersFirst)
+										itemSettings.foldersFirst = foldersFirst
+								}
 							}
-						}
 
-						void plugin.saveSettings()
-						plugin.sortExplorer()
-					},
-					'Select which settings to apply to all folders:',
-					[
-						{ label: `Sort order: ${sortOrderTitle}`, defaultChecked: true },
-						{ label: `Folders first: ${foldersFirst ? 'On' : 'Off'}` },
-					],
-				).open()
-			}),
-		)
+							void plugin.saveSettings()
+							plugin.sortExplorer()
+						},
+						'Select which settings to apply to all folders:',
+						[
+							{ label: `Sort order: ${sortOrderTitle}`, defaultChecked: true },
+							{ label: `Folders first: ${foldersFirst ? 'On' : 'Off'}` },
+						],
+					).open()
+				}),
+			)
 	}
 
 	return populatedMenu
