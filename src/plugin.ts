@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS: Settings = {
 	newItemPlacement: 'top',
 	copyPlacement: 'above',
 	persistOrderOnCreateDelete: true,
+	trackFileTimestamps: true,
 	debugMode: !!process.env.DEV,
 	defaultSortOrder: 'custom',
 }
@@ -85,7 +86,7 @@ export default class Flexplorer extends Plugin {
 		}))
 		this.registerEvent(this.app.vault.on('modify', item => {
 			const itemSettings = this.settings.items[item.path]
-			itemSettings.mtime = Date.now()
+			if (this.settings.trackFileTimestamps) itemSettings.mtime = Date.now()
 
 			const parentPath = item.parent!.path
 			const folderSettings = this.settings.items[parentPath] as FolderSettings

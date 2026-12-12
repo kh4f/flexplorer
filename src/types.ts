@@ -5,6 +5,7 @@ export interface Settings {
 	newItemPlacement: 'top' | 'bottom'
 	copyPlacement: 'above' | 'below'
 	persistOrderOnCreateDelete: boolean
+	trackFileTimestamps: boolean
 	debugMode: boolean
 	defaultSortOrder: SortOrder
 }

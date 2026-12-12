@@ -14,11 +14,34 @@ export class OrderManager {
 
 	constructor(private readonly plugin: Flexplorer) {}
 
+	setTrackFileTimestamps(enabled: boolean): void {
+		this.plugin.settings.trackFileTimestamps = enabled
+		this.clearTrackedTimestamps()
+
+		if (!enabled) return
+
+		for (const [path, itemSettings] of Object.entries(this.plugin.settings.items)) {
+			const file = this.plugin.app.vault.getAbstractFileByPath(path)
+			if (!(file instanceof TFile)) continue
+
+			itemSettings.ctime = file.stat.ctime
+			itemSettings.mtime = file.stat.mtime
+		}
+	}
+
 	syncItems(): void {
 		this.log(`Syncing tracked items with vault`)
 		this.cleanUpInvalidPaths()
+		if (!this.plugin.settings.trackFileTimestamps) this.clearTrackedTimestamps()
 		this.sync(this.plugin.app.vault.root)
 		void this.plugin.saveSettings()
+	}
+
+	private clearTrackedTimestamps(): void {
+		for (const itemSettings of Object.values(this.plugin.settings.items)) {
+			delete itemSettings.ctime
+			delete itemSettings.mtime
+		}
 	}
 
 	private sync(folder: TFolder): void {
@@ -54,8 +77,12 @@ export class OrderManager {
 					...DEFAULT_ITEM_SETTINGS,
 					...prevSettings,
 					// fall back to the OS stats for items that predate the plugin's own tracking
-					ctime: prevSettings?.ctime ?? child.stat.ctime,
-					mtime: prevSettings?.mtime ?? child.stat.mtime,
+					...(this.plugin.settings.trackFileTimestamps
+						? {
+							ctime: prevSettings?.ctime ?? child.stat.ctime,
+							mtime: prevSettings?.mtime ?? child.stat.mtime,
+						}
+						: {}),
 				}
 			}
 		}
@@ -88,9 +115,15 @@ export class OrderManager {
 			items[item.path] = {
 				...DEFAULT_ITEM_SETTINGS,
 				...(isFolder ? { customOrder: [], sortOrder: 'default' } : {}),
-				ctime: Date.now(),
-				mtime: Date.now(),
+				...(this.plugin.settings.trackFileTimestamps
+					? { ctime: Date.now(), mtime: Date.now() }
+					: {}),
 			}
+		}
+
+		if (!this.plugin.settings.trackFileTimestamps) {
+			delete items[item.path].ctime
+			delete items[item.path].mtime
 		}
 
 		// a copied child is already listed in the restored `customOrder` of its parent, so only
@@ -267,8 +300,16 @@ export class OrderManager {
 		type: 'ctime' | 'mtime',
 		direction: 'asc' | 'desc',
 	): number {
-		const aTimestamp = a instanceof TFile ? this.plugin.settings.items[a.path][type] ?? -Infinity : -Infinity
-		const bTimestamp = b instanceof TFile ? this.plugin.settings.items[b.path][type] ?? -Infinity : -Infinity
+		const aTimestamp = a instanceof TFile
+			? this.plugin.settings.trackFileTimestamps
+				? this.plugin.settings.items[a.path][type] ?? a.stat[type]
+				: a.stat[type]
+			: -Infinity
+		const bTimestamp = b instanceof TFile
+			? this.plugin.settings.trackFileTimestamps
+				? this.plugin.settings.items[b.path][type] ?? b.stat[type]
+				: b.stat[type]
+			: -Infinity
 		return direction === 'asc' ? aTimestamp - bTimestamp : bTimestamp - aTimestamp
 	}
 

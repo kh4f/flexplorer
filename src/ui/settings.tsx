@@ -94,6 +94,20 @@ export class SettingsTab extends PluginSettingTab {
 				control: { type: 'toggle', key: 'persistOrderOnCreateDelete' },
 			},
 			{
+				name: 'Track file timestamps',
+				desc: 'Store creation and modification timestamps in plugin settings for consistent ' +
+					'date-based sorting across devices. When disabled, use Obsidian\'s file timestamps, ' +
+					'which usually differ across devices.',
+				render: setting => void setting.addToggle(toggle => toggle
+					.setValue(this.plugin.settings.trackFileTimestamps)
+					.onChange(enabled => {
+						this.plugin.orderManager.setTrackFileTimestamps(enabled)
+						void this.plugin.saveSettings()
+						this.plugin.sortExplorer()
+					}),
+				),
+			},
+			{
 				name: 'Debug mode',
 				desc: 'Show debug logs in the DevTools console',
 				// `render` instead of `control`: this toggle has a side effect (logger level)
