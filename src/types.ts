@@ -6,8 +6,8 @@ export interface Settings {
 	copyPlacement: 'above' | 'below'
 	persistOrderOnCreateDelete: boolean
 	trackFileTimestamps: boolean
-	debugMode: boolean
 	defaultSortOrder: SortOrder
+	debugMode: boolean
 }
 
 export type ItemSettings = BaseItemSettings | FolderSettings

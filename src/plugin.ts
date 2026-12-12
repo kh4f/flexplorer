@@ -19,8 +19,8 @@ const DEFAULT_SETTINGS: Settings = {
 	copyPlacement: 'above',
 	persistOrderOnCreateDelete: true,
 	trackFileTimestamps: true,
-	debugMode: !!process.env.DEV,
 	defaultSortOrder: 'custom',
+	debugMode: !!process.env.DEV,
 }
 
 export default class Flexplorer extends Plugin {
