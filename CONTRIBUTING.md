@@ -11,4 +11,4 @@ For bug reports, please include:
 
 ## Pull Requests
 
-See [AGENTS.md](AGENTS.md) for the project structure and development guidelines.
+See [AGENTS.md](AGENTS.md) for technical details.
