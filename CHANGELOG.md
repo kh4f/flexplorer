@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.2.1
+
+### 🩹 Fixes
+- **Scoped sort menu patching**: Flexplorer now replaces the sort menu only in File Explorer, leaving the native menus in Backlinks, Tags, and All Properties unaffected. [🡥](https://github.com/kh4f/flexplorer/commit/8ee975f) [#203](https://github.com/kh4f/flexplorer/issues/203)
+
+**<sub>2026-12-13&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.2.0...5.2.1)</sub>**
+
 ## 5.2.0
 
 ### ✨ Features
