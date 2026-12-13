@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.2.0
+
+### ✨ Features
+- **Default sort order**: set a default sort mode in the root sort menu, then let individual folders inherit it or keep their own mode. [🡥](https://github.com/kh4f/flexplorer/commit/ba2adb8) [#197](https://github.com/kh4f/flexplorer/issues/197)
+- **Apply sorting settings to every folder**: choose a sort mode and a `Folders first` value to apply across all folders. [🡥](https://github.com/kh4f/flexplorer/commit/7933c6a) [🡥](https://github.com/kh4f/flexplorer/commit/c29fb88) [#197](https://github.com/kh4f/flexplorer/issues/197)
+- **Per-folder `Folders first` control**: turn folder-first grouping on or off for each automatically sorted folder; the option is unavailable with custom ordering. [🡥](https://github.com/kh4f/flexplorer/commit/aa879d4) [#196](https://github.com/kh4f/flexplorer/issues/196) [#198](https://github.com/kh4f/flexplorer/issues/198)
+- **Folder sort indicators**: see a folder's active sort mode on hover and click its indicator to open the sort menu. Indicators are enabled by default and can be hidden in settings. [🡥](https://github.com/kh4f/flexplorer/commit/cec21b0) [🡥](https://github.com/kh4f/flexplorer/commit/c9fd7a1) [#198](https://github.com/kh4f/flexplorer/issues/198)
+- **Configurable timestamp tracking**: added a setting to choose whether Flexplorer tracks file timestamps for consistent date-based sorting across devices or uses Obsidian's timestamps. [🡥](https://github.com/kh4f/flexplorer/commit/b46d871)
+
+### 🎨 Style
+- **Clearer menus and settings**: sort labels are shorter, the `Save as custom` action is unavailable when custom sorting is already active, and advanced settings are grouped together. [🡥](https://github.com/kh4f/flexplorer/commit/6abd03a) [🡥](https://github.com/kh4f/flexplorer/commit/c649ece) [🡥](https://github.com/kh4f/flexplorer/commit/c3f45a3) [🡥](https://github.com/kh4f/flexplorer/commit/86632b4) [🡥](https://github.com/kh4f/flexplorer/commit/69f4fd4)
+
+**<sub>2026-12-13&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.1.4...5.2.0)</sub>**
+
 ## 5.1.4
 
 ### 🩹 Fixes
