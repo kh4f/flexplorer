@@ -47,7 +47,7 @@ function Indicator({
 	folderPath: string
 	plugin: Flexplorer
 }) {
-	const sortIndicatorProps = folderSettings && {
+	const sortIndicatorProps = folderSettings && plugin.settings.showFolderSortIndicators && {
 		sortOrder: plugin.orderManager.resolveSortOrder(folderSettings),
 		folderSettings,
 		folderPath,

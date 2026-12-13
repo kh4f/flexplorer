@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS: Settings = {
 	copyPlacement: 'above',
 	persistOrderOnCreateDelete: true,
 	trackFileTimestamps: true,
+	showFolderSortIndicators: true,
 	defaultSortOrder: 'custom',
 	debugMode: !!process.env.DEV,
 }

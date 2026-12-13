@@ -23,6 +23,7 @@
 ![context menus](https://raw.githubusercontent.com/kh4f/flexplorer/refs/heads/assets/menus.png)
 
 - **Per-folder sorting:** for regular folders, select `Sort order` from the context menu. For the root folder, use the `Change sort order` button at the top of the file explorer.
+- **Sort indicators:** hover over a folder to see its active sort mode. Toggle `Show folder sort indicators` in settings to hide these icons.
 - **Custom sorting:** select `Custom order` for the folder, then drag and drop items to rearrange them. On touch devices, long-press an item first.
 - **Pinning:** select `Pin`/`Unpin` from an item's context menu.
 - **Hiding:** select `Hide`/`Unhide` from an item's context menu, or configure `Hide patterns` in the plugin settings. To reveal all hidden items, select `Show hidden` from the root folder's sort menu.

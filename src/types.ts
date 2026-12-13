@@ -6,6 +6,7 @@ export interface Settings {
 	copyPlacement: 'above' | 'below'
 	persistOrderOnCreateDelete: boolean
 	trackFileTimestamps: boolean
+	showFolderSortIndicators: boolean
 	defaultSortOrder: SortOrder
 	debugMode: boolean
 }

@@ -32,6 +32,18 @@ export class SettingsTab extends PluginSettingTab {
 				},
 			},
 			{
+				name: 'Show folder sort indicators',
+				desc: 'Show a clickable sort indicator next to folder names on hover',
+				render: setting => void setting.addToggle(toggle => toggle
+					.setValue(this.plugin.settings.showFolderSortIndicators)
+					.onChange(show => {
+						this.plugin.settings.showFolderSortIndicators = show
+						void this.plugin.saveSettings()
+						this.plugin.explorerManager.syncIndicators()
+					}),
+				),
+			},
+			{
 				name: 'Hide patterns',
 				desc: createFragment(frag => {
 					frag.append('Patterns matching items to hide, one per line.')
