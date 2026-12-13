@@ -56,21 +56,24 @@ export function populateSortMenu(
 	folderPath: string,
 	folderSettings: FolderSettings,
 ): Menu {
-	const defaultSortTitle = getSortOrderTitle(plugin.settings.defaultSortOrder)
-	const options: [string, FolderSortOrder][] = [
-		...SORT_OPTIONS,
-		[
-			currentSortOrder === 'default' ? 'Default (active)' : `Default (${defaultSortTitle})`,
-			'default',
-		],
-	]
+	const defaultSortOrder = plugin.settings.defaultSortOrder
+	const defaultSortTitle = getSortOrderTitle(defaultSortOrder)
+	const defaultSortOption = SORT_OPTIONS.find(([, sortOrder]) => sortOrder === defaultSortOrder)
+	const defaultModeOption: [string, FolderSortOrder] = [`${defaultSortTitle} (default)`, 'default']
+	const isInheritingDefault = currentSortOrder === 'default'
+	const options: [string, FolderSortOrder][] = SORT_OPTIONS.map(([title, sortOrder]) => {
+		if (sortOrder !== defaultSortOrder || !isInheritingDefault) return [title, sortOrder]
+		return defaultModeOption
+	})
+	if (isInheritingDefault) {
+		if (defaultSortOption) options.push(defaultSortOption)
+	} else {
+		options.push(defaultModeOption)
+	}
 	options.forEach(([title, sortOrder]) => {
-		const isInheritedDefault = currentSortOrder === 'default'
-			&& sortOrder === plugin.settings.defaultSortOrder
 		menu.addItem(item => item
-			.setTitle(isInheritedDefault ? `${title} (default)` : title)
-			.setChecked(isInheritedDefault || (sortOrder !== 'default' && currentSortOrder === sortOrder))
-			.setDisabled(sortOrder === 'default' && currentSortOrder === 'default')
+			.setTitle(title)
+			.setChecked(currentSortOrder === sortOrder)
 			.onClick(() => {
 				folderSettings.sortOrder = sortOrder
 				void plugin.saveSettings()
