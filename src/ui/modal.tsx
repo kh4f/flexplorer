@@ -17,6 +17,7 @@ interface ConfirmModalDropdown {
 export class ConfirmModal extends Modal {
 	constructor(
 		app: App,
+		title: string,
 		private readonly onSubmit: (
 			isConfirmed: boolean,
 			checkboxValues: boolean[],
@@ -28,7 +29,7 @@ export class ConfirmModal extends Modal {
 	) {
 		super(app)
 
-		this.setTitle('Flexplorer')
+		this.setTitle(title)
 		this.setContent(message)
 
 		const checkboxValues = [

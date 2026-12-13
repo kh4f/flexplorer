@@ -88,19 +88,24 @@ export function populateSortMenu(
 		.addItem(item => item.setTitle('Save as custom')
 			.setDisabled(plugin.orderManager.resolveSortOrder(folderSettings) === 'custom')
 			.onClick(() => {
-				new ConfirmModal(plugin.app, isConfirmed => {
-					if (plugin.orderManager.resolveSortOrder(folderSettings) === 'custom' || !isConfirmed)
-						return
+				new ConfirmModal(
+					plugin.app,
+					'Save as custom',
+					isConfirmed => {
+						if (plugin.orderManager.resolveSortOrder(folderSettings) === 'custom' || !isConfirmed)
+							return
 
-					const folder = plugin.app.vault.getFolderByPath(folderPath)!
-					const items = plugin.getExplorerView().getSortedFolderItems(folder)
-					const sortedItems = plugin.orderManager.getSortedItems(folderSettings, items)
+						const folder = plugin.app.vault.getFolderByPath(folderPath)!
+						const items = plugin.getExplorerView().getSortedFolderItems(folder)
+						const sortedItems = plugin.orderManager.getSortedItems(folderSettings, items)
 
-					folderSettings.customOrder = sortedItems.map(item => item.file.name)
-					folderSettings.sortOrder = 'custom'
-					void plugin.saveSettings()
-					plugin.sortExplorer()
-				}, 'Save the current sort order as custom?').open()
+						folderSettings.customOrder = sortedItems.map(item => item.file.name)
+						folderSettings.sortOrder = 'custom'
+						void plugin.saveSettings()
+						plugin.sortExplorer()
+					},
+					'Save the current sort order as custom?',
+				).open()
 			}),
 		)
 	populatedMenu.addItem(item => item
@@ -128,6 +133,7 @@ export function populateSortMenu(
 				]
 				new ConfirmModal(
 					plugin.app,
+					'Apply to all folders',
 					(isConfirmed, [applySortOrder, foldersFirst], selectedSortOrderValue) => {
 						const selectedSortOrder = sortOrderOptions
 							.find(([, value]) => value === selectedSortOrderValue)?.[1]
