@@ -131,22 +131,35 @@ export function populateSortMenu(
 					[`${getSortOrderTitle(plugin.settings.defaultSortOrder)} (default)`, 'default'],
 					...SORT_OPTIONS,
 				]
+				const foldersFirstOptions: [string, string][] = [
+					['Off', 'off'],
+					['On', 'on'],
+				]
 				new ConfirmModal(
 					plugin.app,
 					'Apply to all folders',
-					(isConfirmed, [applySortOrder, foldersFirst], selectedSortOrderValue) => {
+					(
+						isConfirmed,
+						[applySortOrder, applyFoldersFirst],
+						selectedSortOrderValue,
+						selectedFoldersFirstValue,
+					) => {
 						const selectedSortOrder = sortOrderOptions
 							.find(([, value]) => value === selectedSortOrderValue)?.[1]
 						if (
 							!isConfirmed
+							|| (!applySortOrder && !applyFoldersFirst)
 							|| (applySortOrder && selectedSortOrder === undefined)
+							|| (applyFoldersFirst
+								&& !foldersFirstOptions.some(([, value]) => value === selectedFoldersFirstValue))
 						) return
 
 						for (const itemSettings of Object.values(plugin.settings.items)) {
 							if ('sortOrder' in itemSettings) {
 								if (applySortOrder && selectedSortOrder !== undefined)
 									itemSettings.sortOrder = selectedSortOrder
-								itemSettings.foldersFirst = foldersFirst
+								if (applyFoldersFirst)
+									itemSettings.foldersFirst = selectedFoldersFirstValue === 'on'
 							}
 						}
 
@@ -154,11 +167,17 @@ export function populateSortMenu(
 						plugin.sortExplorer()
 					},
 					'Select the settings to apply to all folders:',
-					[{ label: 'Folders first' }],
+					[],
 					{
+						label: 'Sort order:',
 						defaultValue: 'default',
 						options: sortOrderOptions,
 						checkbox: { defaultChecked: false },
+						applyCheckbox: { defaultChecked: false },
+						rightDropdown: {
+							options: foldersFirstOptions,
+							defaultValue: 'on',
+						},
 					},
 				).open()
 			}),

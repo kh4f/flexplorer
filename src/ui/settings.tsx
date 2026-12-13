@@ -104,7 +104,7 @@ export class SettingsTab extends PluginSettingTab {
 						desc: 'Store creation and modification timestamps in plugin settings for ' +
 							'consistent ' +
 							'date-based sorting across devices. When disabled, use Obsidian\'s file timestamps, ' +
-							'which usually differ across devices.',
+							'which differ across devices.',
 						render: setting => void setting.addToggle(toggle => toggle
 							.setValue(this.plugin.settings.trackFileTimestamps)
 							.onChange(enabled => {
