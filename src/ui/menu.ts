@@ -122,32 +122,38 @@ export function populateSortMenu(
 		}).addItem(item => item
 			.setTitle('Apply to all folders')
 			.onClick(() => {
-				const sortOrder = folderSettings.sortOrder
-				const foldersFirst = folderSettings.foldersFirst !== false
-				const sortOrderTitle = sortOrder === 'default'
-					? `Default (${getSortOrderTitle(plugin.settings.defaultSortOrder)})`
-					: getSortOrderTitle(sortOrder)
+				const sortOrderOptions: [string, FolderSortOrder][] = [
+					[`${getSortOrderTitle(plugin.settings.defaultSortOrder)} (default)`, 'default'],
+					...SORT_OPTIONS,
+				]
 				new ConfirmModal(
 					plugin.app,
-					(isConfirmed, [applySortOrder, applyFoldersFirst]) => {
-						if (!isConfirmed || (!applySortOrder && !applyFoldersFirst)) return
+					(isConfirmed, [applySortOrder, foldersFirst], selectedSortOrderValue) => {
+						const selectedSortOrder = sortOrderOptions
+							.find(([, value]) => value === selectedSortOrderValue)?.[1]
+						if (
+							!isConfirmed
+							|| (applySortOrder && selectedSortOrder === undefined)
+						) return
 
 						for (const itemSettings of Object.values(plugin.settings.items)) {
 							if ('sortOrder' in itemSettings) {
-								if (applySortOrder) itemSettings.sortOrder = sortOrder
-								if (applyFoldersFirst)
-									itemSettings.foldersFirst = foldersFirst
+								if (applySortOrder && selectedSortOrder !== undefined)
+									itemSettings.sortOrder = selectedSortOrder
+								itemSettings.foldersFirst = foldersFirst
 							}
 						}
 
 						void plugin.saveSettings()
 						plugin.sortExplorer()
 					},
-					'Select which settings to apply to all folders:',
-					[
-						{ label: `Sort order: ${sortOrderTitle}`, defaultChecked: true },
-						{ label: `Folders first: ${foldersFirst ? 'On' : 'Off'}` },
-					],
+					'Select the settings to apply to all folders:',
+					[{ label: 'Folders first' }],
+					{
+						defaultValue: 'default',
+						options: sortOrderOptions,
+						checkbox: { defaultChecked: false },
+					},
 				).open()
 			}),
 		)
