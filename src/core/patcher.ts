@@ -60,11 +60,12 @@ export class Patcher {
 		const origShowAtMouseEvent = Menu.prototype.showAtMouseEvent
 
 		Menu.prototype.showAtMouseEvent = function (evt) {
-			const button = evt.target as HTMLElement
+			const button = (evt.target as HTMLElement).closest<HTMLElement>('.nav-action-button')
 			const changeSortAriaLabel = i18next.t('plugins.file-explorer.action-change-sort')
-			const isChangeSortButton = button.getAttribute('aria-label') === changeSortAriaLabel
-			const isFileExplorerActionButton = button.classList.contains('nav-action-button')
-			if (!isChangeSortButton || !isFileExplorerActionButton)
+			const isFileExplorerSortButton = button !== null
+				&& button.getAttribute('aria-label') === changeSortAriaLabel
+				&& plugin.getExplorerView().containerEl.contains(button)
+			if (!isFileExplorerSortButton)
 				return origShowAtMouseEvent.call(this, evt)
 
 			const folderSettings = plugin.settings.items['/'] as FolderSettings
