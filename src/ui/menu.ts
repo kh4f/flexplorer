@@ -55,6 +55,7 @@ export function populateSortMenu(
 	plugin: Flexplorer,
 	folderPath: string,
 	folderSettings: FolderSettings,
+	onSelection?: () => void,
 ): Menu {
 	const defaultSortOrder = plugin.settings.defaultSortOrder
 	const defaultSortTitle = getSortOrderTitle(defaultSortOrder)
@@ -75,9 +76,11 @@ export function populateSortMenu(
 			.setTitle(title)
 			.setChecked(currentSortOrder === sortOrder)
 			.onClick(() => {
+				onSelection?.()
 				folderSettings.sortOrder = sortOrder
 				void plugin.saveSettings()
 				plugin.sortExplorer()
+				plugin.explorerManager.syncIndicators()
 			}),
 		)
 	})
@@ -103,6 +106,7 @@ export function populateSortMenu(
 						folderSettings.sortOrder = 'custom'
 						void plugin.saveSettings()
 						plugin.sortExplorer()
+						plugin.explorerManager.syncIndicators()
 					},
 					'Save the current sort order as custom?',
 				).open()
@@ -113,6 +117,7 @@ export function populateSortMenu(
 		.setChecked(folderSettings.foldersFirst !== false)
 		.setDisabled(plugin.orderManager.resolveSortOrder(folderSettings) === 'custom')
 		.onClick(() => {
+			onSelection?.()
 			folderSettings.foldersFirst = folderSettings.foldersFirst === false
 			void plugin.saveSettings()
 			plugin.sortExplorer()
@@ -123,7 +128,7 @@ export function populateSortMenu(
 		populatedMenu.addSeparator().addItem(item => {
 			item.setTitle('Set default order')
 			const submenu = item.setSubmenu().setNoIcon()
-			populateDefaultSortMenu(submenu, plugin)
+			populateDefaultSortMenu(submenu, plugin, onSelection)
 		}).addItem(item => item
 			.setTitle('Apply to all folders')
 			.onClick(() => {
@@ -165,6 +170,7 @@ export function populateSortMenu(
 
 						void plugin.saveSettings()
 						plugin.sortExplorer()
+						plugin.explorerManager.syncIndicators()
 					},
 					'Select the settings to apply to all folders:',
 					[],
@@ -187,15 +193,21 @@ export function populateSortMenu(
 	return populatedMenu
 }
 
-export function populateDefaultSortMenu(menu: Menu, plugin: Flexplorer): Menu {
+export function populateDefaultSortMenu(
+	menu: Menu,
+	plugin: Flexplorer,
+	onSelection?: () => void,
+): Menu {
 	SORT_OPTIONS.forEach(([title, sortOrder]) => {
 		menu.addItem(item => item
 			.setTitle(title)
 			.setChecked(plugin.settings.defaultSortOrder === sortOrder)
 			.onClick(() => {
+				onSelection?.()
 				plugin.settings.defaultSortOrder = sortOrder
 				void plugin.saveSettings()
 				plugin.sortExplorer()
+				plugin.explorerManager.syncIndicators()
 			}),
 		)
 	})

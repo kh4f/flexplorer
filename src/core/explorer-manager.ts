@@ -63,6 +63,7 @@ export class ExplorerManager {
 				item,
 				this.plugin.settings.items[item.file.path],
 				this.plugin.hideManager.isHidden(item.file.path),
+				this.plugin,
 			))
 		this.log('Indicators synced')
 	}
