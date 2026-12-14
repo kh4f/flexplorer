@@ -59,18 +59,10 @@ export function populateSortMenu(
 ): Menu {
 	const defaultSortOrder = plugin.settings.defaultSortOrder
 	const defaultSortTitle = getSortOrderTitle(defaultSortOrder)
-	const defaultSortOption = SORT_OPTIONS.find(([, sortOrder]) => sortOrder === defaultSortOrder)
-	const defaultModeOption: [string, FolderSortOrder] = [`${defaultSortTitle} (default)`, 'default']
-	const isInheritingDefault = currentSortOrder === 'default'
-	const options: [string, FolderSortOrder][] = SORT_OPTIONS.map(([title, sortOrder]) => {
-		if (sortOrder !== defaultSortOrder || !isInheritingDefault) return [title, sortOrder]
-		return defaultModeOption
-	})
-	if (isInheritingDefault) {
-		if (defaultSortOption) options.push(defaultSortOption)
-	} else {
-		options.push(defaultModeOption)
-	}
+	const options: [string, FolderSortOrder][] = [
+		[`Default (${defaultSortTitle})`, 'default'],
+		...SORT_OPTIONS,
+	]
 	options.forEach(([title, sortOrder]) => {
 		menu.addItem(item => item
 			.setTitle(title)
@@ -133,7 +125,7 @@ export function populateSortMenu(
 			.setTitle('Apply to all folders')
 			.onClick(() => {
 				const sortOrderOptions: [string, FolderSortOrder][] = [
-					[`${getSortOrderTitle(plugin.settings.defaultSortOrder)} (default)`, 'default'],
+					[`Default (${getSortOrderTitle(plugin.settings.defaultSortOrder)})`, 'default'],
 					...SORT_OPTIONS,
 				]
 				const foldersFirstOptions: [string, string][] = [
