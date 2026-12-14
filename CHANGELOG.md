@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.2.2
+
+### 🎨 Style
+- **Clearer default sort mode**: the sort menu now shows `Default (<sort order>)` at the top, making it easier to distinguish inherited sorting from an explicitly selected order. [🡥](https://github.com/kh4f/flexplorer/commit/cca0b1e)
+
+**<sub>2026-12-14&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.2.1...5.2.2)</sub>**
+
 ## 5.2.1
 
 ### 🩹 Fixes
