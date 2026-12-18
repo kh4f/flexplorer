@@ -2,7 +2,7 @@ import { Menu, TAbstractFile, TFolder } from 'obsidian'
 
 import { ConfirmModal } from '@/ui/modal'
 import type Flexplorer from '@/plugin'
-import type { FolderSettings, FolderSortOrder, SortOrder } from '@/types'
+import type { FolderSortOrder, SortOrder } from '@/types'
 
 const SORT_OPTIONS: [string, SortOrder][] = [
 	['Custom', 'custom'],
@@ -15,14 +15,13 @@ const SORT_OPTIONS: [string, SortOrder][] = [
 ]
 
 export function populateFileMenu(menu: Menu, file: TAbstractFile, plugin: Flexplorer): void {
-	const fileSettings = plugin.settings.items[file.path]
+	const fileSettings = plugin.orderManager.getItemSettings(file.path)
 
 	if (file instanceof TFolder) {
-		const folderSettings = fileSettings as FolderSettings
 		menu.addItem(item => {
 			item.setTitle('Sort order').setIcon('sort-asc')
 			const submenu = item.setSubmenu().setNoIcon()
-			populateSortMenu(submenu, folderSettings.sortOrder, plugin, file.path, folderSettings)
+			populateSortMenu(submenu, plugin, file.path)
 		})
 	}
 
@@ -30,9 +29,12 @@ export function populateFileMenu(menu: Menu, file: TAbstractFile, plugin: Flexpl
 		.setTitle(fileSettings.isPinned ? 'Unpin' : 'Pin')
 		.setIcon(fileSettings.isPinned ? 'pin-off' : 'pin')
 		.onClick(() => {
-			fileSettings.isPinned = !fileSettings.isPinned
-			plugin.log(`Toggled pinned state for '${file.path}' to ${fileSettings.isPinned}`)
-			if (fileSettings.isPinned) plugin.orderManager.move(file.path, file.path)
+			const nextPinned = !fileSettings.isPinned
+			plugin.orderManager.updateItemSettings(file.path, settings => {
+				settings.isPinned = nextPinned
+			})
+			plugin.log(`Toggled pinned state for '${file.path}' to ${nextPinned}`)
+			if (nextPinned) plugin.orderManager.move(file.path, file.path)
 			void plugin.saveSettings()
 			plugin.sortExplorer()
 			plugin.explorerManager.syncIndicators()
@@ -41,8 +43,11 @@ export function populateFileMenu(menu: Menu, file: TAbstractFile, plugin: Flexpl
 		.setTitle(fileSettings.isHidden ? 'Unhide' : 'Hide')
 		.setIcon(fileSettings.isHidden ? 'eye' : 'eye-off')
 		.onClick(() => {
-			fileSettings.isHidden = !fileSettings.isHidden
-			plugin.log(`Toggled hidden state for '${file.path}' to ${fileSettings.isHidden}`)
+			const nextHidden = !fileSettings.isHidden
+			plugin.orderManager.updateItemSettings(file.path, settings => {
+				settings.isHidden = nextHidden
+			})
+			plugin.log(`Toggled hidden state for '${file.path}' to ${nextHidden}`)
 			void plugin.saveSettings()
 			plugin.explorerManager.syncIndicators()
 		}),
@@ -51,12 +56,12 @@ export function populateFileMenu(menu: Menu, file: TAbstractFile, plugin: Flexpl
 
 export function populateSortMenu(
 	menu: Menu,
-	currentSortOrder: FolderSortOrder,
 	plugin: Flexplorer,
 	folderPath: string,
-	folderSettings: FolderSettings,
 	onSelection?: () => void,
 ): Menu {
+	const folderSettings = plugin.orderManager.getFolderSettings(folderPath)
+	const currentSortOrder = folderSettings.sortOrder
 	const defaultSortOrder = plugin.settings.defaultSortOrder
 	const defaultSortTitle = getSortOrderTitle(defaultSortOrder)
 	const options: [string, FolderSortOrder][] = [
@@ -69,7 +74,9 @@ export function populateSortMenu(
 			.setChecked(currentSortOrder === sortOrder)
 			.onClick(() => {
 				onSelection?.()
-				folderSettings.sortOrder = sortOrder
+				plugin.orderManager.updateFolderSettings(folderPath, settings => {
+					settings.sortOrder = sortOrder
+				})
 				void plugin.saveSettings()
 				plugin.sortExplorer()
 				plugin.explorerManager.syncIndicators()
@@ -94,8 +101,10 @@ export function populateSortMenu(
 						const items = plugin.getExplorerView().getSortedFolderItems(folder)
 						const sortedItems = plugin.orderManager.getSortedItems(folderSettings, items)
 
-						folderSettings.customOrder = sortedItems.map(item => item.file.name)
-						folderSettings.sortOrder = 'custom'
+						plugin.orderManager.updateFolderSettings(folderPath, settings => {
+							settings.customOrder = sortedItems.map(item => item.file.name)
+							settings.sortOrder = 'custom'
+						})
 						void plugin.saveSettings()
 						plugin.sortExplorer()
 						plugin.explorerManager.syncIndicators()
@@ -110,7 +119,9 @@ export function populateSortMenu(
 		.setDisabled(plugin.orderManager.resolveSortOrder(folderSettings) === 'custom')
 		.onClick(() => {
 			onSelection?.()
-			folderSettings.foldersFirst = folderSettings.foldersFirst === false
+			plugin.orderManager.updateFolderSettings(folderPath, settings => {
+				settings.foldersFirst = folderSettings.foldersFirst === false
+			})
 			void plugin.saveSettings()
 			plugin.sortExplorer()
 		}),
@@ -151,13 +162,14 @@ export function populateSortMenu(
 								&& !foldersFirstOptions.some(([, value]) => value === selectedFoldersFirstValue))
 						) return
 
-						for (const itemSettings of Object.values(plugin.settings.items)) {
-							if ('sortOrder' in itemSettings) {
+						for (const folder of plugin.app.vault.getAllLoadedFiles()) {
+							if (!(folder instanceof TFolder)) continue
+							plugin.orderManager.updateFolderSettings(folder.path, settings => {
 								if (applySortOrder && selectedSortOrder !== undefined)
-									itemSettings.sortOrder = selectedSortOrder
+									settings.sortOrder = selectedSortOrder
 								if (applyFoldersFirst)
-									itemSettings.foldersFirst = selectedFoldersFirstValue === 'on'
-							}
+									settings.foldersFirst = selectedFoldersFirstValue === 'on'
+							})
 						}
 
 						void plugin.saveSettings()

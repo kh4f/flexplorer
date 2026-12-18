@@ -9,7 +9,7 @@ import { Patcher } from '@/core/patcher'
 import { populateFileMenu } from '@/ui/menu'
 import { SettingsTab } from '@/ui/settings'
 import { initLog, logger } from '@/utils'
-import type { FolderSettings, Settings, SortOrder } from '@/types'
+import type { Settings, SortOrder } from '@/types'
 
 const DEFAULT_SETTINGS: Settings = {
 	items: {},
@@ -86,11 +86,14 @@ export default class Flexplorer extends Plugin {
 			this.orderManager.remove(item.path)
 		}))
 		this.registerEvent(this.app.vault.on('modify', item => {
-			const itemSettings = this.settings.items[item.path]
-			if (this.settings.trackFileTimestamps) itemSettings.mtime = Date.now()
+			if (this.settings.trackFileTimestamps) {
+				this.orderManager.updateItemSettings(item.path, itemSettings => {
+					itemSettings.mtime = Date.now()
+				})
+			}
 
 			const parentPath = item.parent!.path
-			const folderSettings = this.settings.items[parentPath] as FolderSettings
+			const folderSettings = this.orderManager.getFolderSettings(parentPath)
 			if (this.orderManager.resolveSortOrder(folderSettings).startsWith('byModifiedTime')) {
 				this.log(`File modified in '${item.path}' with modified-time-based sorting, ` +
 					`sorting the explorer`)
@@ -108,6 +111,7 @@ export default class Flexplorer extends Plugin {
 	private async loadSettings(): Promise<void> {
 		this.settings = { ...DEFAULT_SETTINGS, ...(await this.loadData() as Partial<Settings>) }
 		this.migrateSettingsV4ToV5()
+		this.orderManager.pruneAllItems()
 		this.log('Settings loaded:', this.settings)
 
 		this.syncRuntimeSettings()
@@ -129,7 +133,7 @@ export default class Flexplorer extends Plugin {
 		for (const itemSettings of Object.values(this.settings.items)) {
 			if (!('sortOrder' in itemSettings)) continue
 			const folderSettings = itemSettings
-			if (folderSettings.sortOrder in sortOrderMap) {
+			if (folderSettings.sortOrder && folderSettings.sortOrder in sortOrderMap) {
 				folderSettings.sortOrder = sortOrderMap[folderSettings.sortOrder]
 			}
 		}
@@ -144,6 +148,7 @@ export default class Flexplorer extends Plugin {
 	}
 
 	async saveSettings(): Promise<void> {
+		this.orderManager.pruneAllItems()
 		await this.saveData(this.settings)
 		this.log('Settings updated:', this.settings)
 	}

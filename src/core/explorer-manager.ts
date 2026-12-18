@@ -61,7 +61,7 @@ export class ExplorerManager {
 		Object.values(this.plugin.getExplorerView().fileItems)
 			.forEach(item => mountIndicator(
 				item,
-				this.plugin.settings.items[item.file.path],
+				this.plugin.orderManager.getItemSettings(item.file.path),
 				this.plugin.hideManager.isHidden(item.file.path),
 				this.plugin,
 			))

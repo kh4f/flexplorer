@@ -3,7 +3,6 @@ import type { FileTreeItem, FolderTreeItem } from 'obsidian-typings'
 
 import { initLog } from '@/utils'
 import type Flexplorer from '@/plugin'
-import type { FolderSettings } from '@/types'
 
 export class DndEngine {
 	private readonly log = initLog('DND ENGINE', '#a6ff00')
@@ -146,7 +145,8 @@ export class DndEngine {
 		const isDraggedSelected = selectedItems.some(item => item.file === this.draggedItem)
 
 		if (isDraggedSelected) {
-			const pinnedStates = new Set(selectedItems.map(item => this.plugin.settings.items[item.file.path].isPinned))
+			const pinnedStates = new Set(selectedItems.map(item =>
+				this.plugin.orderManager.getItemSettings(item.file.path).isPinned ?? false))
 			if (pinnedStates.size > 1) return this.log('Selection mixes pinned and unpinned items, skipping the move')
 
 			if (pinnedStates.has(true)) {
@@ -201,7 +201,8 @@ export class DndEngine {
 	}
 
 	private resolveDropTarget(): void {
-		const isDraggedPinned = this.plugin.settings.items[this.draggedItem!.path].isPinned
+		const isDraggedPinned = this.plugin.orderManager
+			.getItemSettings(this.draggedItem!.path).isPinned ?? false
 
 		this.resolveDropSibling(isDraggedPinned)
 		if (this.dropSibling) {
@@ -213,7 +214,7 @@ export class DndEngine {
 		this.resolveHoveredFolder(isDraggedPinned)
 
 		const dropFolderPath = this.resolveItemPath(this.dropFolder)!
-		const dropFolderSettings = this.plugin.settings.items[dropFolderPath] as FolderSettings
+		const dropFolderSettings = this.plugin.orderManager.getFolderSettings(dropFolderPath)
 		if (this.plugin.orderManager.resolveSortOrder(dropFolderSettings) !== 'custom')
 			this.dropSibling = null
 	}
@@ -226,7 +227,8 @@ export class DndEngine {
 
 		for (const candidate of siblingCandidates) {
 			const candidateItem = this.plugin.getExplorerView().files.get(candidate)!
-			const isCandidatePinned = this.plugin.settings.items[candidateItem.path].isPinned
+			const isCandidatePinned = this.plugin.orderManager
+				.getItemSettings(candidateItem.path).isPinned ?? false
 			const parent = candidate.parentElement!
 			if (!isCandidatePinned && !firstUnpinnedByParent.has(parent)) firstUnpinnedByParent.set(parent, candidate)
 
@@ -377,7 +379,7 @@ export class DndEngine {
 		siblingPath: string | null,
 		insertSide: typeof this.insertSide,
 	): void {
-		const folderSettings = this.plugin.settings.items[folderPath] as FolderSettings
+		const folderSettings = this.plugin.orderManager.getFolderSettings(folderPath)
 		if (draggedItem.path === newPath
 			&& this.plugin.orderManager.resolveSortOrder(folderSettings) !== 'custom')
 			return this.log(`Item '${draggedItem.path}' is already in the drop folder ` +

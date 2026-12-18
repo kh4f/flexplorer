@@ -3,9 +3,15 @@ import type { FileTreeItem, FolderTreeItem } from 'obsidian-typings'
 
 import { initLog } from '@/utils'
 import type Flexplorer from '@/plugin'
-import type { BaseItemSettings, FolderSettings, ItemSettings, SortOrder } from '@/types'
+import type {
+	BaseItemSettings,
+	FolderSettings,
+	ItemSettings,
+	ResolvedFolderSettings,
+	SortOrder,
+} from '@/types'
 
-const DEFAULT_ITEM_SETTINGS: BaseItemSettings = { isPinned: false, isHidden: false }
+const EMPTY_ITEM_SETTINGS: Readonly<BaseItemSettings> = {}
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 
 export class OrderManager {
@@ -14,18 +20,69 @@ export class OrderManager {
 
 	constructor(private readonly plugin: Flexplorer) {}
 
+	getItemSettings(path: string): Readonly<BaseItemSettings> {
+		return this.plugin.settings.items[path] ?? EMPTY_ITEM_SETTINGS
+	}
+
+	getFolderSettings(path: string): ResolvedFolderSettings {
+		const settings = this.plugin.settings.items[path] as FolderSettings | undefined
+		return {
+			...settings,
+			isPinned: settings?.isPinned ?? false,
+			isHidden: settings?.isHidden ?? false,
+			customOrder: settings?.customOrder ?? [],
+			sortOrder: settings?.sortOrder ?? 'default',
+		}
+	}
+
+	updateItemSettings(path: string, mutate: (settings: BaseItemSettings) => void): void {
+		const settings = this.plugin.settings.items[path] ?? {}
+		mutate(settings)
+		this.pruneItemSettings(path, settings)
+	}
+
+	updateFolderSettings(path: string, mutate: (settings: FolderSettings) => void): void {
+		const settings = (this.plugin.settings.items[path] ?? {}) as FolderSettings
+		mutate(settings)
+		this.pruneItemSettings(path, settings)
+	}
+
+	// strips default fields and drops the entry entirely when nothing meaningful is left
+	pruneAllItems(): void {
+		for (const [path, itemSettings] of Object.entries(this.plugin.settings.items)) {
+			this.pruneItemSettings(path, itemSettings)
+		}
+	}
+
+	private pruneItemSettings(path: string, settings: ItemSettings): void {
+		const record = settings as Record<string, unknown>
+
+		if (record.isPinned === false) delete record.isPinned
+		if (record.isHidden === false) delete record.isHidden
+		// 'default' sort order means inheriting the plugin's global default
+		if (record.sortOrder === 'default') delete record.sortOrder
+		// folders-first is enabled by default when the field is absent
+		if (record.foldersFirst === true) delete record.foldersFirst
+		if (Array.isArray(record.customOrder) && record.customOrder.length === 0) delete record.customOrder
+		for (const [key, value] of Object.entries(record)) {
+			if (value === undefined) delete record[key]
+		}
+
+		if (Object.keys(record).length === 0) delete this.plugin.settings.items[path]
+		else this.plugin.settings.items[path] = settings
+	}
+
 	setTrackFileTimestamps(enabled: boolean): void {
 		this.plugin.settings.trackFileTimestamps = enabled
 		this.clearTrackedTimestamps()
 
 		if (!enabled) return
 
-		for (const [path, itemSettings] of Object.entries(this.plugin.settings.items)) {
-			const file = this.plugin.app.vault.getAbstractFileByPath(path)
-			if (!(file instanceof TFile)) continue
-
-			itemSettings.ctime = file.stat.ctime
-			itemSettings.mtime = file.stat.mtime
+		for (const file of this.plugin.app.vault.getFiles()) {
+			this.updateItemSettings(file.path, itemSettings => {
+				itemSettings.ctime = file.stat.ctime
+				itemSettings.mtime = file.stat.mtime
+			})
 		}
 	}
 
@@ -34,13 +91,15 @@ export class OrderManager {
 		this.cleanUpInvalidPaths()
 		if (!this.plugin.settings.trackFileTimestamps) this.clearTrackedTimestamps()
 		this.sync(this.plugin.app.vault.root)
+		this.pruneAllItems()
 		void this.plugin.saveSettings()
 	}
 
 	private clearTrackedTimestamps(): void {
-		for (const itemSettings of Object.values(this.plugin.settings.items)) {
+		for (const [path, itemSettings] of Object.entries(this.plugin.settings.items)) {
 			delete itemSettings.ctime
 			delete itemSettings.mtime
+			this.pruneItemSettings(path, itemSettings)
 		}
 	}
 
@@ -58,12 +117,9 @@ export class OrderManager {
 			? [...addedChildren, ...mergedChildren]
 			: [...mergedChildren, ...addedChildren]
 
-		this.plugin.settings.items[folderPath] = {
-			...DEFAULT_ITEM_SETTINGS,
-			sortOrder: 'default',
-			...oldSettings,
-			customOrder: mergedChildren,
-		}
+		this.updateFolderSettings(folderPath, settings => {
+			settings.customOrder = mergedChildren
+		})
 
 		for (const child of folder.children) {
 			if (child instanceof TFolder) {
@@ -71,19 +127,12 @@ export class OrderManager {
 				continue
 			}
 
-			if (child instanceof TFile) {
-				const prevSettings = this.plugin.settings.items[child.path] as BaseItemSettings | undefined
-				this.plugin.settings.items[child.path] = {
-					...DEFAULT_ITEM_SETTINGS,
-					...prevSettings,
+			if (child instanceof TFile && this.plugin.settings.trackFileTimestamps) {
+				this.updateItemSettings(child.path, settings => {
 					// fall back to the OS stats for items that predate the plugin's own tracking
-					...(this.plugin.settings.trackFileTimestamps
-						? {
-							ctime: prevSettings?.ctime ?? child.stat.ctime,
-							mtime: prevSettings?.mtime ?? child.stat.mtime,
-						}
-						: {}),
-				}
+					settings.ctime ??= child.stat.ctime
+					settings.mtime ??= child.stat.mtime
+				})
 			}
 		}
 	}
@@ -100,46 +149,49 @@ export class OrderManager {
 		const insertPos = this.plugin.settings.newItemPlacement
 		this.log(`Adding new item '${item.path}' at '${insertPos}'`)
 
-		const items = this.plugin.settings.items
+		const parentPath = item.parent!.path
 		const isFolder = item instanceof TFolder
-		const parentItem = items[item.parent!.path] as FolderSettings
 
 		// a copied item arrives as a burst of `create` events; if its state was staged by the
 		// `vault.copy` patch, restore it instead of the defaults
 		const staged = this.pendingCopies.get(item.path)
 		if (staged) {
 			this.pendingCopies.delete(item.path)
-			items[item.path] = staged.settings
+			this.updateItemSettings(item.path, settings => {
+				Object.assign(settings, staged.settings)
+			})
 			this.log(`Restored staged settings for copied item '${item.path}'`)
-		} else {
-			items[item.path] = {
-				...DEFAULT_ITEM_SETTINGS,
-				...(isFolder ? { customOrder: [], sortOrder: 'default' } : {}),
-				...(this.plugin.settings.trackFileTimestamps
-					? { ctime: Date.now(), mtime: Date.now() }
-					: {}),
-			}
+		} else if (!isFolder && this.plugin.settings.trackFileTimestamps) {
+			this.updateItemSettings(item.path, settings => {
+				settings.ctime = Date.now()
+				settings.mtime = Date.now()
+			})
 		}
 
-		if (!this.plugin.settings.trackFileTimestamps) {
-			delete items[item.path].ctime
-			delete items[item.path].mtime
+		if (!this.plugin.settings.trackFileTimestamps && !isFolder && item.path in this.plugin.settings.items) {
+			const itemSettings = this.plugin.settings.items[item.path]
+			delete itemSettings.ctime
+			delete itemSettings.mtime
+			this.pruneItemSettings(item.path, itemSettings)
 		}
 
 		// a copied child is already listed in the restored `customOrder` of its parent, so only
 		// genuinely new items get appended, otherwise duplicates would shadow the restored order
-		if (!parentItem.customOrder.includes(item.name)) {
+		this.updateFolderSettings(parentPath, parentSettings => {
+			parentSettings.customOrder ??= []
+			if (parentSettings.customOrder.includes(item.name)) return
+
 			const sourceName = staged?.sourceName
 			if (sourceName) {
-				const sourceIndex = parentItem.customOrder.indexOf(sourceName)
+				const sourceIndex = parentSettings.customOrder.indexOf(sourceName)
 				const offset = this.plugin.settings.copyPlacement === 'above' ? 0 : 1
-				parentItem.customOrder.splice(sourceIndex + offset, 0, item.name)
+				parentSettings.customOrder.splice(sourceIndex + offset, 0, item.name)
 			} else if (insertPos === 'top') {
-				parentItem.customOrder.unshift(item.name)
+				parentSettings.customOrder.unshift(item.name)
 			} else {
-				parentItem.customOrder.push(item.name)
+				parentSettings.customOrder.push(item.name)
 			}
-		}
+		})
 
 		this.persistCreateDeleteChange()
 	}
@@ -149,16 +201,22 @@ export class OrderManager {
 		if (this.getParentPath(oldPath) !== parentPath) return this.move(oldPath, newPath)
 
 		const items = this.plugin.settings.items
-		if (!(oldPath in items)) return this.log('No settings entry for the renamed item, skipping the rename')
-		this.log(`Renaming '${oldPath}' to '${newPath}' in place`)
-
-		items[newPath] = items[oldPath]
-		delete items[oldPath]
+		if (oldPath !== newPath) {
+			if (oldPath in items) {
+				this.log(`Renaming '${oldPath}' to '${newPath}' in place`)
+				items[newPath] = items[oldPath]
+				delete items[oldPath]
+			} else {
+				this.log(`No settings entry for the renamed item '${oldPath}', updating folder order only`)
+			}
+		}
 
 		// replace the name where it is, so a rename keeps the item's position
 		const parent = items[parentPath] as FolderSettings | undefined
-		const index = parent?.customOrder.indexOf(this.getName(oldPath)) ?? -1
-		if (parent && index !== -1) parent.customOrder[index] = this.getName(newPath)
+		if (parent?.customOrder) {
+			const index = parent.customOrder.indexOf(this.getName(oldPath))
+			if (index !== -1) parent.customOrder[index] = this.getName(newPath)
+		}
 
 		void this.plugin.saveSettings()
 		this.plugin.sortExplorer()
@@ -173,35 +231,48 @@ export class OrderManager {
 		const toName = this.getName(newPath)
 		const fromParentPath = this.getParentPath(oldPath)
 		const toParentPath = this.getParentPath(newPath)
-		const fromParent = items[fromParentPath] as FolderSettings | undefined
-		const toParent = items[toParentPath] as FolderSettings | undefined
 		const parentChanged = fromParentPath !== toParentPath
 
-		if (!(oldPath in items)) return this.log('No settings entry for the source item, skipping the move')
-
-		if (oldPath !== newPath) {
+		if (oldPath !== newPath && oldPath in items) {
 			items[newPath] = items[oldPath]
 			delete items[oldPath]
 		}
 
-		if (fromParent && toParent) {
-			const fromIndex = fromParent.customOrder.indexOf(fromName)
+		if (parentChanged) {
+			const fromParent = items[fromParentPath] as FolderSettings | undefined
+			if (fromParent?.customOrder) {
+				fromParent.customOrder = fromParent.customOrder.filter(p => p !== fromName)
+				this.pruneItemSettings(fromParentPath, fromParent)
+			}
+
+			const toParent = this.ensureFolderOrder(toParentPath)
+			const toOrder = toParent.customOrder
+			let insertIndex = 0
+			if (siblingPath) {
+				const siblingIndex = toOrder.indexOf(this.getName(siblingPath))
+				insertIndex = insertSide === 'before' ? siblingIndex : siblingIndex + 1
+			}
+			if (!toOrder.includes(toName)) toOrder.splice(insertIndex, 0, toName)
+		} else {
+			const parent = this.ensureFolderOrder(fromParentPath)
+			const order = parent.customOrder
+			const fromIndex = order.indexOf(fromName)
 
 			let insertIndex = 0
 			if (siblingPath) {
-				const siblingIndex = toParent.customOrder.indexOf(this.getName(siblingPath))
+				const siblingIndex = order.indexOf(this.getName(siblingPath))
 				insertIndex = insertSide === 'before' ? siblingIndex : siblingIndex + 1
 			}
 
-			fromParent.customOrder = fromParent.customOrder.filter(p => {
+			parent.customOrder = order.filter(p => {
 				if (p === fromName) {
-					if (!parentChanged && fromIndex < insertIndex) insertIndex--
+					if (fromIndex < insertIndex) insertIndex--
 					return false
 				}
 				return true
 			})
 
-			if (!toParent.customOrder.includes(toName)) toParent.customOrder.splice(insertIndex, 0, toName)
+			if (!parent.customOrder.includes(toName)) parent.customOrder.splice(insertIndex, 0, toName)
 		}
 
 		void this.plugin.saveSettings()
@@ -212,15 +283,27 @@ export class OrderManager {
 		}
 	}
 
+	private ensureFolderOrder(path: string): FolderSettings & { customOrder: string[] } {
+		const items = this.plugin.settings.items
+		if (!(path in items)) items[path] = {}
+		const settings = items[path] as FolderSettings
+		settings.customOrder ??= []
+		return settings as FolderSettings & { customOrder: string[] }
+	}
+
 	remove(path: string): void {
 		this.log(`Removing item '${path}'`)
 
 		const items = this.plugin.settings.items
 		const name = this.getName(path)
-		const parentItem = items[this.getParentPath(path)] as FolderSettings
+		const parentPath = this.getParentPath(path)
 
 		delete items[path]
-		parentItem.customOrder = parentItem.customOrder.filter(p => p !== name)
+		const parentItem = items[parentPath] as FolderSettings | undefined
+		if (parentItem?.customOrder) {
+			parentItem.customOrder = parentItem.customOrder.filter(p => p !== name)
+			this.pruneItemSettings(parentPath, parentItem)
+		}
 
 		this.persistCreateDeleteChange()
 	}
@@ -254,10 +337,11 @@ export class OrderManager {
 		items: (FileTreeItem | FolderTreeItem)[],
 	): (FileTreeItem | FolderTreeItem)[] {
 		const sortOrder = this.resolveSortOrder(folderSettings)
+		const customOrder = folderSettings.customOrder ?? []
 		return items.slice().sort((aItem, bItem) => {
 			const [a, b] = [aItem.file, bItem.file]
-			const isAPinned = this.plugin.settings.items[a.path].isPinned
-			const isBPinned = this.plugin.settings.items[b.path].isPinned
+			const isAPinned = this.getItemSettings(a.path).isPinned ?? false
+			const isBPinned = this.getItemSettings(b.path).isPinned ?? false
 			if (isAPinned !== isBPinned) return isAPinned ? -1 : 1
 
 			if (sortOrder !== 'custom' && folderSettings.foldersFirst !== false) {
@@ -268,8 +352,8 @@ export class OrderManager {
 
 			switch (sortOrder) {
 				case 'custom': {
-					const aIndex = folderSettings.customOrder.indexOf(a.name)
-					const bIndex = folderSettings.customOrder.indexOf(b.name)
+					const aIndex = customOrder.indexOf(a.name)
+					const bIndex = customOrder.indexOf(b.name)
 					if (aIndex === -1 || bIndex === -1) return this.compareByName(a, b)
 					return aIndex - bIndex
 				}
@@ -285,9 +369,10 @@ export class OrderManager {
 	}
 
 	resolveSortOrder(folderSettings: FolderSettings): SortOrder {
-		return folderSettings.sortOrder === 'default'
+		const sortOrder = folderSettings.sortOrder ?? 'default'
+		return sortOrder === 'default'
 			? this.plugin.settings.defaultSortOrder
-			: folderSettings.sortOrder
+			: sortOrder
 	}
 
 	private compareByName(a: TAbstractFile, b: TAbstractFile): number {
@@ -302,12 +387,12 @@ export class OrderManager {
 	): number {
 		const aTimestamp = a instanceof TFile
 			? this.plugin.settings.trackFileTimestamps
-				? this.plugin.settings.items[a.path][type] ?? a.stat[type]
+				? this.getItemSettings(a.path)[type] ?? a.stat[type]
 				: a.stat[type]
 			: -Infinity
 		const bTimestamp = b instanceof TFile
 			? this.plugin.settings.trackFileTimestamps
-				? this.plugin.settings.items[b.path][type] ?? b.stat[type]
+				? this.getItemSettings(b.path)[type] ?? b.stat[type]
 				: b.stat[type]
 			: -Infinity
 		return direction === 'asc' ? aTimestamp - bTimestamp : bTimestamp - aTimestamp

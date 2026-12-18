@@ -5,13 +5,13 @@ import type { AbstractFileTreeItem } from 'obsidian-typings'
 
 import { populateSortMenu } from '@/ui/menu'
 import type Flexplorer from '@/plugin'
-import type { FolderSettings, ItemSettings, SortOrder } from '@/types'
+import type { BaseItemSettings, FolderSettings, SortOrder } from '@/types'
 
 const roots = new WeakMap<HTMLElement, ReturnType<typeof createRoot>>()
 
 export function mountIndicator(
 	item: AbstractFileTreeItem<TAbstractFile>,
-	itemSettings: ItemSettings,
+	itemSettings: Readonly<BaseItemSettings>,
 	isPatternHidden: boolean,
 	plugin: Flexplorer,
 ) {
@@ -23,7 +23,9 @@ export function mountIndicator(
 		root = createRoot(indicatorEl)
 		roots.set(indicatorEl, root)
 	}
-	const folderSettings = item.file instanceof TFolder ? itemSettings as FolderSettings : undefined
+	const folderSettings = item.file instanceof TFolder
+		? plugin.orderManager.getFolderSettings(item.file.path)
+		: undefined
 	root.render(
 		<Indicator
 			itemSettings={itemSettings}
@@ -33,7 +35,7 @@ export function mountIndicator(
 		/>,
 	)
 
-	item.el.toggleClass('fp-hidden', itemSettings.isHidden || isPatternHidden)
+	item.el.toggleClass('fp-hidden', Boolean(itemSettings.isHidden) || isPatternHidden)
 }
 
 function Indicator({
@@ -42,14 +44,13 @@ function Indicator({
 	folderPath,
 	plugin,
 }: {
-	itemSettings: ItemSettings
+	itemSettings: Readonly<BaseItemSettings>
 	folderSettings?: FolderSettings
 	folderPath: string
 	plugin: Flexplorer
 }) {
 	const sortIndicatorProps = folderSettings && plugin.settings.showFolderSortIndicators && {
 		sortOrder: plugin.orderManager.resolveSortOrder(folderSettings),
-		folderSettings,
 		folderPath,
 		plugin,
 	}
@@ -72,12 +73,10 @@ function PinIndicator() {
 
 function SortIndicator({
 	sortOrder,
-	folderSettings,
 	folderPath,
 	plugin,
 }: {
 	sortOrder: SortOrder
-	folderSettings: FolderSettings
 	folderPath: string
 	plugin: Flexplorer
 }) {
@@ -92,10 +91,8 @@ function SortIndicator({
 		let reopenAfterHide = false
 		const menu = populateSortMenu(
 			new Menu(),
-			folderSettings.sortOrder,
 			plugin,
 			folderPath,
-			folderSettings,
 			() => reopenAfterHide = true,
 		)
 		button.addClass('is-open')

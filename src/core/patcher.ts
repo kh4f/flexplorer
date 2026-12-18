@@ -4,7 +4,6 @@ import type { FileExplorerView } from 'obsidian-typings'
 import { populateSortMenu } from '@/ui/menu'
 import { initLog } from '@/utils'
 import type Flexplorer from '@/plugin'
-import type { FolderSettings } from '@/types'
 
 export class Patcher {
 	private readonly log = initLog('PATCHER', '#988bff')
@@ -44,7 +43,7 @@ export class Patcher {
 
 		explorerProto.getSortedFolderItems = function (folder) {
 			const origSorted = origGetSortedFolderItems.call(this, folder)
-			const folderSettings = plugin.settings.items[folder.path] as FolderSettings
+			const folderSettings = plugin.orderManager.getFolderSettings(folder.path)
 			return plugin.orderManager.getSortedItems(folderSettings, origSorted)
 		}
 
@@ -68,8 +67,7 @@ export class Patcher {
 			if (!isFileExplorerSortButton)
 				return origShowAtMouseEvent.call(this, evt)
 
-			const folderSettings = plugin.settings.items['/'] as FolderSettings
-			const customMenu = populateSortMenu(new Menu(), folderSettings.sortOrder, plugin, '/', folderSettings)
+			const customMenu = populateSortMenu(new Menu(), plugin, '/')
 				.addItem(item => item.setTitle('Show hidden')
 					.setChecked(plugin.settings.showHidden)
 					.onClick(() => {

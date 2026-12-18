@@ -13,16 +13,19 @@ export interface Settings {
 
 export type ItemSettings = BaseItemSettings | FolderSettings
 export interface BaseItemSettings {
-	isPinned: boolean
-	isHidden: boolean
-	// plugin-tracked timestamps, stable across devices unlike the OS file stats
+	isPinned?: boolean
+	isHidden?: boolean
 	ctime?: number
 	mtime?: number
 }
 export interface FolderSettings extends BaseItemSettings {
+	customOrder?: string[]
+	sortOrder?: FolderSortOrder
+	foldersFirst?: boolean
+}
+export interface ResolvedFolderSettings extends FolderSettings {
 	customOrder: string[]
 	sortOrder: FolderSortOrder
-	foldersFirst?: boolean
 }
 
 export type FolderSortOrder = SortOrder | 'default'
