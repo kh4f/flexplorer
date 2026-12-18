@@ -45,12 +45,11 @@ export default class Flexplorer extends Plugin {
 		this.registerVaultEventHandlers()
 		this.patcher.patchVaultCopy()
 		this.patcher.patchExplorerSortMenu()
+		// runs before the explorer mounts, so opening it on mobile isn't blocked by a full vault sync
+		this.orderManager.syncItems()
 
 		this.explorerManager.observeViewMount((_view, el, first) => {
 			if (first) {
-				// must run on explorer mount: `getSortedFolderItems()` doesn't exist until then
-				// must run before patching: `sync()` needs the original `getSortedFolderItems()`
-				this.orderManager.syncItems()
 				this.patcher.patchExplorerSorting()
 				this.sortExplorer()
 			}

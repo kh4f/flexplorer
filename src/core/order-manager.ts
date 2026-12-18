@@ -107,8 +107,9 @@ export class OrderManager {
 		const folderPath = folder.path
 		const oldSettings = this.plugin.settings.items[folderPath] as FolderSettings | undefined
 
-		// seed from the currently displayed order, so enabling the plugin for the first time doesn't reorder items
-		const newChildren = this.plugin.getExplorerView().getSortedFolderItems(folder).map(item => item.file.name)
+		// use the raw child order: reading the displayed order requires a mounted explorer, which made the
+		// first explorer open on mobile lag; the sort order can be adjusted via "Apply to all folders"
+		const newChildren = folder.children.map(child => child.name)
 		const oldChildren = oldSettings?.customOrder ?? []
 
 		let mergedChildren = oldChildren.filter(p => newChildren.includes(p))
