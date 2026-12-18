@@ -8,7 +8,7 @@ import { OrderManager } from '@/core/order-manager'
 import { Patcher } from '@/core/patcher'
 import { populateFileMenu } from '@/ui/menu'
 import { SettingsTab } from '@/ui/settings'
-import { initLog, logger } from '@/utils'
+import { initLog, logger, sortKeysDeep } from '@/utils'
 import type { Settings, SortOrder } from '@/types'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -149,7 +149,7 @@ export default class Flexplorer extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		this.orderManager.pruneAllItems()
-		await this.saveData(this.settings)
+		await this.saveData(sortKeysDeep(this.settings))
 		this.log('Settings updated:', this.settings)
 	}
 
