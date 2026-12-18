@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.2.3
+
+### ⚡ Performance
+- **Smaller settings file**: only non-default item settings are now stored, keeping `data.json` and runtime memory compact in large vaults. [🡥](https://github.com/kh4f/flexplorer/commit/f9b66da) [#204](https://github.com/kh4f/flexplorer/issues/204)
+- **Faster mobile explorer startup**: item synchronization now runs before the explorer mounts and no longer depends on the displayed folder order, so opening the explorer on mobile is not blocked by a full vault scan. [🡥](https://github.com/kh4f/flexplorer/commit/e816a83)
+
+### 🩹 Fixes
+- **Stable `data.json` diffs**: settings keys are sorted before saving, so moving an item out of a folder and back no longer reorders entries and creates unnecessary Git diffs. [🡥](https://github.com/kh4f/flexplorer/commit/cb2b8b3)
+
+**<sub>2026-12-18&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.2.2...5.2.3)</sub>**
+
 ## 5.2.2
 
 ### 🎨 Style
