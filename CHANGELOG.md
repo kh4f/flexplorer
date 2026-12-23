@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.2.4
+
+### 🩹 Fixes
+- **Obsidian 1.16 mobile sort menu**: selecting `Sort` in the File Explorer's `More options` menu now opens Flexplorer's custom sort menu. [🡥](https://github.com/kh4f/flexplorer/commit/c518277) [#201](https://github.com/kh4f/flexplorer/issues/201)
+
+**<sub>2026-12-23&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.2.3...5.2.4)</sub>**
+
 ## 5.2.3
 
 ### ⚡ Performance
