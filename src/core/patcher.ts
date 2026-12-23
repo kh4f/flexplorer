@@ -1,4 +1,4 @@
-import { Menu, Vault } from 'obsidian'
+import { Menu, MenuItem, Vault } from 'obsidian'
 import type { FileExplorerView } from 'obsidian-typings'
 
 import { populateSortMenu } from '@/ui/menu'
@@ -54,35 +54,59 @@ export class Patcher {
 	patchExplorerSortMenu(): void {
 		const plugin = this.plugin
 		const log = this.log
+		const changeSortTitle = i18next.t('plugins.file-explorer.action-change-sort')
 
 		// eslint-disable-next-line @typescript-eslint/unbound-method -- intentional prototype patching
-		const origShowAtMouseEvent = Menu.prototype.showAtMouseEvent
+		const origShowAtPosition = Menu.prototype.showAtPosition
 
-		Menu.prototype.showAtMouseEvent = function (evt) {
-			const button = (evt.target as HTMLElement).closest<HTMLElement>('.nav-action-button')
-			const changeSortAriaLabel = i18next.t('plugins.file-explorer.action-change-sort')
-			const isFileExplorerSortButton = button !== null
-				&& button.getAttribute('aria-label') === changeSortAriaLabel
-				&& plugin.getExplorerView().containerEl.contains(button)
-			if (!isFileExplorerSortButton)
-				return origShowAtMouseEvent.call(this, evt)
+		Menu.prototype.showAtPosition = function (position, doc) {
+			const parentEl = this.parentEl
+			if (!parentEl || !isInFileExplorer(parentEl))
+				return origShowAtPosition.call(this, position, doc)
 
-			const customMenu = populateSortMenu(new Menu(), plugin, '/')
+			// on desktop, identify the icon-only Sort button by its aria-label
+			if (parentEl.getAttribute('aria-label') === changeSortTitle) {
+				log('Custom sort menu opened')
+				return origShowAtPosition.call(createCustomSortMenu(parentEl.ownerDocument), position, doc)
+			}
+
+			// on mobile, the File Explorer sort action is nested in the view's More options menu;
+			// replace that item's submenu while leaving the surrounding menu intact
+			const sortItem = this.items.find((item): item is MenuItem =>
+				item instanceof MenuItem && item.titleEl.textContent === changeSortTitle,
+			)
+			if (sortItem?.submenu) {
+				const customMenu = createCustomSortMenu(parentEl.ownerDocument)
+				Object.assign(customMenu, { ownerItem: sortItem })
+				sortItem.submenu = customMenu
+				log('Custom sort submenu prepared')
+				return origShowAtPosition.call(this, position, doc)
+			}
+
+			return origShowAtPosition.call(this, position, doc)
+		}
+
+		this.unpatchExplorerSortMenu = () => Menu.prototype.showAtPosition = origShowAtPosition
+		this.log('Explorer sort menu patched')
+
+		function isInFileExplorer(element: HTMLElement): boolean {
+			const drawerContainer = element.closest<HTMLElement>('.workspace-drawer-active-tab-container')
+			const explorerEl = plugin.getExplorerView().containerEl
+			// mobile drawer menu buttons sit outside the view but share its active tab container
+			return explorerEl.contains(element) || !!drawerContainer?.contains(explorerEl)
+		}
+
+		function createCustomSortMenu(doc: Document): Menu {
+			return populateSortMenu(new Menu(), plugin, '/')
 				.addItem(item => item.setTitle('Show hidden')
 					.setChecked(plugin.settings.showHidden)
 					.onClick(() => {
 						plugin.settings.showHidden = !plugin.settings.showHidden
 						void plugin.saveSettings()
-						document.body.toggleClass('fp-show-hidden', plugin.settings.showHidden)
+						doc.body.toggleClass('fp-show-hidden', plugin.settings.showHidden)
 					}),
 				)
-
-			log(`Custom sort menu opened`)
-			return origShowAtMouseEvent.call(customMenu, evt)
 		}
-
-		this.unpatchExplorerSortMenu = () => Menu.prototype.showAtMouseEvent = origShowAtMouseEvent
-		this.log('Explorer sort menu patched')
 	}
 
 	unpatch(): void {
