@@ -97,15 +97,7 @@ export class Patcher {
 		}
 
 		function createCustomSortMenu(doc: Document): Menu {
-			return populateSortMenu(new Menu(), plugin, '/')
-				.addItem(item => item.setTitle('Show hidden')
-					.setChecked(plugin.settings.showHidden)
-					.onClick(() => {
-						plugin.settings.showHidden = !plugin.settings.showHidden
-						void plugin.saveSettings()
-						doc.body.toggleClass('fp-show-hidden', plugin.settings.showHidden)
-					}),
-				)
+			return populateSortMenu(new Menu(), plugin, '/', undefined, doc)
 		}
 	}
 

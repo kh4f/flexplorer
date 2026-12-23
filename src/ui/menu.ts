@@ -59,6 +59,7 @@ export function populateSortMenu(
 	plugin: Flexplorer,
 	folderPath: string,
 	onSelection?: () => void,
+	doc: Document = menu.dom.ownerDocument,
 ): Menu {
 	const folderSettings = plugin.orderManager.getFolderSettings(folderPath)
 	const currentSortOrder = folderSettings.sortOrder
@@ -190,6 +191,14 @@ export function populateSortMenu(
 						},
 					},
 				).open()
+			}),
+		).addItem(item => item
+			.setTitle('Show hidden')
+			.setChecked(plugin.settings.showHidden)
+			.onClick(() => {
+				plugin.settings.showHidden = !plugin.settings.showHidden
+				void plugin.saveSettings()
+				doc.body.toggleClass('fp-show-hidden', plugin.settings.showHidden)
 			}),
 		)
 	}
