@@ -5,6 +5,8 @@
 		"type": "chrome",
 		"request": "launch",
 		"runtimeExecutable": "${env:LOCALAPPDATA}/Programs/Obsidian/Obsidian.exe",
+		"linux": { "runtimeExecutable": "obsidian" },
+		"osx": { "runtimeExecutable": "/Applications/Obsidian.app/Contents/MacOS/Obsidian" },
 		"port": 9850
 	}]
 }
