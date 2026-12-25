@@ -90,6 +90,20 @@ export class SettingsTab extends PluginSettingTab {
 				}),
 			},
 			{
+				name: 'Hide empty folders',
+				desc: 'Hide folders with no files at any depth. ' +
+					'New folders stay visible while being named. ' +
+					'Reveal hidden folders via "Show hidden" in the root sort menu.',
+				render: setting => void setting.addToggle(toggle => toggle
+					.setValue(this.plugin.settings.hideEmptyFolders)
+					.onChange(hide => {
+						this.plugin.settings.hideEmptyFolders = hide
+						void this.plugin.saveSettings()
+						this.plugin.explorerManager.syncIndicators()
+					}),
+				),
+			},
+			{
 				type: 'group',
 				heading: 'Advanced',
 				items: [

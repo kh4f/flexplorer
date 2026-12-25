@@ -2,6 +2,7 @@ export interface Settings {
 	items: Record<string, ItemSettings>
 	showHidden: boolean
 	hidePatterns: string[]
+	hideEmptyFolders: boolean
 	newItemPlacement: 'top' | 'bottom'
 	copyPlacement: 'above' | 'below'
 	persistOrderOnCreateDelete: boolean

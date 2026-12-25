@@ -2,6 +2,7 @@ import { Plugin } from 'obsidian'
 import type { FileExplorerView } from 'obsidian-typings'
 
 import { DndEngine } from '@/core/dnd-engine'
+import { EmptyFoldersManager } from '@/core/empty-folders-manager'
 import { ExplorerManager } from '@/core/explorer-manager'
 import { HideManager } from '@/core/hide-manager'
 import { OrderManager } from '@/core/order-manager'
@@ -15,6 +16,7 @@ const DEFAULT_SETTINGS: Settings = {
 	items: {},
 	showHidden: false,
 	hidePatterns: [],
+	hideEmptyFolders: false,
 	newItemPlacement: 'top',
 	copyPlacement: 'above',
 	persistOrderOnCreateDelete: true,
@@ -31,6 +33,7 @@ export default class Flexplorer extends Plugin {
 	readonly dndEngine = new DndEngine(this)
 	readonly orderManager = new OrderManager(this)
 	readonly hideManager = new HideManager(this)
+	readonly emptyFoldersManager = new EmptyFoldersManager(this)
 	readonly explorerManager = new ExplorerManager(this)
 	readonly patcher = new Patcher(this)
 
@@ -42,6 +45,7 @@ export default class Flexplorer extends Plugin {
 
 	private init(): void {
 		this.addSettingTab(new SettingsTab(this.app, this))
+		this.emptyFoldersManager.observeFocus()
 		this.registerVaultEventHandlers()
 		this.patcher.patchVaultCopy()
 		this.patcher.patchExplorerSortMenu()
@@ -61,6 +65,7 @@ export default class Flexplorer extends Plugin {
 	}
 
 	onunload(): void {
+		this.emptyFoldersManager.destroy()
 		this.explorerManager.disconnectObservers()
 		this.dndEngine.detach()
 		this.patcher.unpatch()
@@ -73,16 +78,20 @@ export default class Flexplorer extends Plugin {
 		this.registerEvent(this.app.vault.on('create', item => {
 			this.log(`Item created: '${item.path}'`)
 			this.orderManager.add(item)
+			this.emptyFoldersManager.handleCreate(item)
 			this.explorerManager.syncIndicators()
 		}))
 		this.registerEvent(this.app.vault.on('rename', (item, oldPath) => {
 			this.log(`Item renamed: '${oldPath}' -> '${item.path}'`)
 			this.orderManager.rename(oldPath, item.path)
+			this.emptyFoldersManager.handleRename(item, oldPath)
 			this.explorerManager.syncIndicators()
 		}))
 		this.registerEvent(this.app.vault.on('delete', item => {
 			this.log(`Item deleted: '${item.path}'`)
 			this.orderManager.remove(item.path)
+			this.emptyFoldersManager.handleDelete(item)
+			this.explorerManager.syncIndicators()
 		}))
 		this.registerEvent(this.app.vault.on('modify', item => {
 			if (this.settings.trackFileTimestamps) {

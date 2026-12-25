@@ -35,7 +35,13 @@ export function mountIndicator(
 		/>,
 	)
 
-	item.el.toggleClass('fp-hidden', Boolean(itemSettings.isHidden) || isPatternHidden)
+	const isHidden = Boolean(itemSettings.isHidden) || isPatternHidden
+	const isHiddenAsEmpty = plugin.emptyFoldersManager.isHiddenByEmptiness(item.file.path)
+	const isPending = isHiddenAsEmpty && !isHidden && plugin.emptyFoldersManager.isPending(item.file.path)
+
+	item.el.toggleClass('fp-hidden', isHidden)
+	item.el.toggleClass('fp-empty-hidden', isHiddenAsEmpty && !isPending)
+	item.el.toggleClass('fp-empty-pending', isPending)
 }
 
 function Indicator({
@@ -165,13 +171,18 @@ function getSortOrderTitle(sortOrder: SortOrder): string {
 
 void `css
 [data-type='file-explorer'] .tree-item {
-	&.fp-hidden {
+	&.fp-hidden,
+	&.fp-empty-hidden {
 		display: none;
 		opacity: .3;
 
 		body.fp-show-hidden & {
 			display: revert;
 		}
+	}
+
+	&.fp-empty-pending {
+		opacity: .3;
 	}
 
 	.tree-item-self {
