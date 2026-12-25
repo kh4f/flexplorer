@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.3.0
+
+### ✨ Features
+- **Hide empty folders**: added a `Hide empty folders` setting (off by default) that hides folders with no files at any depth. Newly created folders stay visible and dimmed while being named. Hidden empty folders can be revealed via `Show hidden`. [🡥](https://github.com/kh4f/flexplorer/commit/7f86b0f) [#205](https://github.com/kh4f/flexplorer/issues/205)
+
+**<sub>2026-12-25&ensp;•&ensp;[Diff](https://github.com/kh4f/flexplorer/compare/5.2.4...5.3.0)</sub>**
+
 ## 5.2.4
 
 ### 🩹 Fixes
